@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lineUp, median } from "../align.js";
 import { choose, compare, tone } from "../repair.js";
-import { cut, fft, HOP, RATE, splice } from "../spectrum.js";
+import { RATE, splice } from "../spectrum.js";
+import { evened, leaveOutLoud } from "./test_others.mjs";
 
 const SOURCE = "https://huggingface.co/datasets/microsoft/NOTSOFAR/resolve/main/benchmark-datasets/eval_set/240825.1_eval_full_with_GT/MTG/";
 const NOISES = "https://raw.githubusercontent.com/karolpiczak/ESC-50/master/";
@@ -64,29 +65,6 @@ function disturb(tracks, noises, from, meeting) {
     hits.push([k % 3, at / RATE, (at + LENGTH) / RATE]);
   }
   return { noisy, hits, to };
-}
-
-/** Every recording in full, with its tone evened out in the same way as in CoughCut. */
-const evened = ({ tracks, gains }, frames) => tracks.map((_, p) =>
-  splice(tracks, new Uint8Array(frames).fill(p), gains[p].map(gain => new Float32Array(frames).fill(gain))));
-
-/**
- * The idea of Aziz, Adi and Peleg (2024), rebuilt for comparison, not their own program: in each moment and at each pitch,
- * leave out every recording that is louder than the middle one, and average the rest.
- */
-function leaveOutLoud(sounds) {
-  const size = 2048, out = new Float32Array(sounds[0].length);
-  const fade = Float64Array.from({ length: size }, (_, i) => Math.sin(Math.PI * (i + 0.5) / size) / size);
-  for (let at = 0; at < out.length; at += HOP) {
-    const parts = sounds.map(sound => fft(cut(sound, at, size, size))), re = new Float64Array(size), im = new Float64Array(size);
-    for (let i = 0; i < size; i++) {
-      const loud = parts.map(([r, m]) => Math.hypot(r[i], m[i])), middle = [...loud].sort((a, b) => a - b)[sounds.length >> 1];
-      const used = parts.filter((_, p) => loud[p] <= middle);
-      for (const [r, m] of used) { re[i] += r[i] / used.length; im[i] += m[i] / used.length; }
-    }
-    fft(re, im, true)[0].forEach((v, i) => { out[at + i] += v * fade[i]; });
-  }
-  return out;
 }
 
 const noises = await loadNoises(), errors = [], kept = [];

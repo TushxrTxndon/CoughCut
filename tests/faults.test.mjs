@@ -24,9 +24,9 @@ test("avoids a phone that clips", () => assert.ok(shareOfBrokenPhone(v => Math.m
 test("avoids a phone that stops recording", () => assert.equal(shareOfBrokenPhone(() => 0), 0));
 
 test("stays on a phone that mutes itself in the pauses", () => {
-  const talk = song.map((v, i) => i % (2 * RATE) < 1.5 * RATE ? v : 0); // half a second of silence, every two seconds
-  const clips = room(talk, undefined, [0, 1]).map(({ name, samples }, p) =>
-    ({ name, samples: samples.map((v, i) => p ? v : (i % (2 * RATE) < 1.7 * RATE ? v : 0)) }));
+  const talk = song.map((v, i) => i % (2 * RATE) < 1.4 * RATE ? v : 0); // 0.6 seconds of silence, every two seconds
+  const muted = (p, i) => Math.abs((i / RATE + (places[p].start ?? 0)) % 2 - 1.6 - 0.2 * p) < 0.1; // first one phone, then the other
+  const clips = room(talk, undefined, [0, 1]).map(({ name, samples }, p) => ({ name, samples: samples.map((v, i) => muted(p, i) ? 0 : v) }));
   const picks = choose(analyse(clips)), changes = picks.filter((pick, f) => f && pick !== picks[f - 1]).length;
   assert.ok(changes <= 2, `${changes} changes, where none is needed`);
 });
