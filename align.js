@@ -1,4 +1,4 @@
-import { cut, fft, loudness, HOP, RATE } from "./spectrum.js";
+import { cut, fft, loudness, mean, HOP, RATE } from "./spectrum.js";
 
 const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs, real and simulated)
 const THIN = 4, LOW = RATE / THIN; // refining uses only sounds below 4 kHz, so a quarter of the samples is enough
@@ -28,10 +28,8 @@ function correlate(a, b, timing) {
  * The amount is left out on purpose: one loud bang, or a silent start, would drown out everything else.
  */
 export function fingerprint(samples) {
-  return loudness(samples, HOP / 2).map(row => row.map((level, i) => {
-    const near = row.subarray(Math.max(0, i - 20), i + 21);
-    return Math.sign(level - near.reduce((sum, v) => sum + v, 0) / near.length);
-  }));
+  const usual = (row, i) => mean(row.subarray(Math.max(0, i - 20), i + 21));
+  return loudness(samples, HOP / 2).map(row => row.map((level, i) => Math.sign(level - usual(row, i))));
 }
 
 /** Match two fingerprints: the best shift in frames, and how clearly it beats any other. */

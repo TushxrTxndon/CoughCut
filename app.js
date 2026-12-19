@@ -24,8 +24,7 @@ async function open(files) {
 }
 
 /** Every problem ends up here, also those in the worker, where browsers put "Uncaught Error: " first. */
-const report = ({ message }) => { $("status").textContent = message.replace(/^.*Error: /, ""); };
-worker.onerror = report;
+const report = worker.onerror = ({ message }) => { $("status").textContent = message.replace(/^.*Error: /, ""); };
 
 worker.onmessage = ({ data }) => {
   take = { ...take, ...data };
@@ -47,9 +46,8 @@ const element = (tag, properties) => Object.assign(document.createElement(tag), 
 
 function phoneLane(samples, phone) {
   const { name, offset } = take.matches[phone], row = lane(phone + 1, name, samples, () => phone);
-  const start = ((-offset - take.start) / RATE).toFixed(2);
   row.style.setProperty("--own", `var(--p${phone})`);
-  row.firstChild.append(element("small", { textContent: `starts at ${start} s` }));
+  row.firstChild.append(element("small", { textContent: `starts at ${((-offset - take.start) / RATE).toFixed(2)} s` }));
   row.lastChild.append(...pieces.map(piece => pieceButton(piece, phone)));
   return row;
 }
@@ -78,8 +76,7 @@ function pieceButton({ from, to }, phone) {
   return element("button", {
     style: `left: ${percent(from)}; width: ${percent(to - from)}`,
     title: `Use ${matches[phone].name} from ${time(from)} to ${time(to)} seconds`,
-    ariaPressed: picks[from] === phone,
-    disabled: !picks.some((_, f) => usable(f)),
+    ariaPressed: picks[from] === phone, disabled: !picks.some((_, f) => usable(f)),
     onclick: () => worker.postMessage({ picks: picks.map((pick, f) => usable(f) ? phone : pick) }),
   });
 }
@@ -87,8 +84,7 @@ function pieceButton({ from, to }, phone) {
 /** Change which version is playing without losing the place. */
 function listen(choice) {
   const at = player.currentTime, playing = !player.paused;
-  player.src = sounds[choice];
-  player.currentTime = at;
+  Object.assign(player, { src: sounds[choice], currentTime: at });
   if (playing) player.play();
   [...$("lanes").children].forEach((row, i) => { row.firstChild.ariaPressed = i === choice; });
 }
@@ -96,7 +92,7 @@ function listen(choice) {
 const example = async letter => new File([await (await fetch(`demo/phone-${letter}.m4a`)).blob()], `Example ${letter}`);
 $("files").onchange = event => open([...event.target.files]).catch(report);
 $("undo").onclick = () => worker.postMessage({});
-$("cough").onclick = () => worker.postMessage({ cough: Math.floor(player.currentTime * RATE) });
+$("cough").onclick = () => worker.postMessage({ cough: Math.floor(player.currentTime * RATE / HOP) });
 player.ontimeupdate = () => $("desk").style.setProperty("--at", player.currentTime / player.duration || 0);
 const examples = await Promise.all(["A", "B", "C"].map(example));
 if (!$("files").files.length) open(examples).catch(report); // unless someone was faster
