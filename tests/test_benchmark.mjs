@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lineUp } from "../align.js";
-import { choose, compare } from "../repair.js";
+import { choose, compare, tone } from "../repair.js";
 import { RATE, splice } from "../spectrum.js";
 import { dice } from "./test_room.mjs";
 
@@ -60,7 +60,7 @@ for (const [concert, names] of Object.entries(concerts)) {
     for (const decibels of count === 3 ? [-60, -14, -6] : [-60]) {
       const { noise, hits } = noiseFor(lined.tracks, 10 ** (decibels / 20));
       const take = compare({ ...lined, tracks: lined.tracks.map((track, p) => track.map((v, i) => v + noise[p][i])) });
-      const picks = choose(take), join = sounds => splice(sounds, picks, take.gains);
+      const picks = choose(take), tones = tone(take, picks), join = sounds => splice(sounds, picks, tones);
       const average = sounds => sounds[0].map((_, i) => sounds.reduce((sum, s, p) => sum + s[i] * 10 ** (take.gains[p][12] / 20), 0));
       const best = Math.max(...lined.tracks.map((track, p) => ratio(track, noise[p], hits)));
       const ours = ratio(join(lined.tracks), join(noise), hits), mean = ratio(average(lined.tracks), average(noise), hits);

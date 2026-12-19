@@ -1,5 +1,5 @@
-"""Counts the spoken words that survive, with speech recognition. Run tests/test_meetings.mjs first.
-Needs: pip install faster-whisper numpy scipy. Run: python tests/test_words.py      It takes about 8 minutes."""
+"""Counts the spoken words that survive, with speech recognition, and predicts how people would rate the sound.
+Run tests/test_meetings.mjs first. Needs: pip install faster-whisper numpy scipy. Run: python tests/test_words.py      It takes about 8 minutes."""
 import json, os, pathlib, re, tempfile, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -8,9 +8,11 @@ from scipy.signal import resample_poly
 FOLDER = pathlib.Path(os.environ.get("CLIPS", pathlib.Path(tempfile.gettempdir()) / "meeting-clips"))
 SOURCE = ("https://huggingface.co/datasets/microsoft/NOTSOFAR/resolve/main/benchmark-datasets/eval_set/"
           "240825.1_eval_full_with_GT/MTG/")
-VERSIONS = ["before0", "before1", "before2", "device0", "device1", "device2", "average", "coughcut"]
+MODEL = "https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx"  # DNSMOS P.835, by Microsoft
+SCORES = [[-0.13166888, 1.60915514, -0.39604546], [-0.06766283, 1.11546468, 0.04602535]]  # its curves: background, overall
+VERSIONS = ["before0", "before1", "before2", "device0", "device1", "device2", "average", "paper", "coughcut"]
 FILLERS = {"uh", "um", "mm", "hmm", "mhm", "uhm", "ah", "hm", "eh"}
-model = None
+model = rater = None
 
 
 def words_in(text):
@@ -18,16 +20,29 @@ def words_in(text):
 
 
 def start_model():
-    global model
+    global model, rater
+    import onnxruntime
     from faster_whisper import WhisperModel
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = 2
+    rater = onnxruntime.InferenceSession(str(FOLDER / "dnsmos.onnx"), options, providers=["CPUExecutionProvider"])
     model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
+
+
+def rate(sound):
+    """Microsoft's DNSMOS guesses how listeners would score the background and the whole, from 1 to 5. It hears 9 seconds at a time."""
+    size = 144160
+    parts = [sound[i:i + size] for i in range(0, len(sound) - size + 1, 8 * 16000)]
+    raw = [rater.run(None, {rater.get_inputs()[0].name: part[None]})[0][0] for part in parts]
+    return np.mean([[np.polyval(curve, value) for curve, value in zip(SCORES, scores[1:])] for scores in raw], 0)
 
 
 def recognise(job):
     meeting, version = job
     sound = resample_poly(np.fromfile(FOLDER / f"{meeting}.{version}.f32", np.float32), 160, 441).astype(np.float32)
-    parts, _ = model.transcribe(sound / np.abs(sound).max() * 0.9, beam_size=1, language="en", condition_on_previous_text=False)
-    return job, words_in(" ".join(part.text for part in parts))
+    sound *= 0.9 / np.abs(sound).max()
+    parts, _ = model.transcribe(sound, beam_size=1, language="en", condition_on_previous_text=False)
+    return job, (words_in(" ".join(part.text for part in parts)), rate(sound))
 
 
 def compare(spoken, heard):
@@ -59,29 +74,45 @@ def spoken_words(meeting, info):
     return sorted(w for w in timed if w[0] > info["from"] and w[1] < info["to"])
 
 
+def average_gain(gains):
+    """The average over meetings, and the range that holds 95% of the averages when meetings are drawn again at random."""
+    dice = np.random.default_rng(1)
+    again = [np.mean(dice.choice(gains, len(gains))) for _ in range(10000)]
+    return f"{np.mean(gains):+.1%} (95% range {np.quantile(again, 0.025):+.1%} to {np.quantile(again, 0.975):+.1%})"
+
+
 if __name__ == "__main__":
     meetings = sorted(file.stem for file in FOLDER.glob("MTG_*.json") if "transcript" not in file.name)
+    if not (FOLDER / "dnsmos.onnx").exists():
+        urllib.request.urlretrieve(MODEL, FOLDER / "dnsmos.onnx")
     with ProcessPoolExecutor(max(1, os.cpu_count() // 3), initializer=start_model) as pool:
         heard = dict(pool.map(recognise, [(m, v) for m in meetings for v in VERSIONS]))
-    mistakes, kept, total = dict.fromkeys(VERSIONS, 0), {}, 0
+    kinds = ["device", "average", "paper", "coughcut", "before"]
+    kept, wrong, total = {}, dict.fromkeys(VERSIONS, 0), 0  # kept[kind] has one list per meeting: was each word heard?
     for meeting in meetings:
         info = json.loads((FOLDER / f"{meeting}.json").read_text())
         timed = spoken_words(meeting, info)
         total += len(timed)
+        for kind in kinds:
+            kept.setdefault(kind, []).append([])
         for version in VERSIONS:
-            count, right = compare([w[2] for w in timed], heard[meeting, version])
-            mistakes[version] += count
+            count, right = compare([w[2] for w in timed], heard[meeting, version][0])
+            wrong[version] += count
             for device, start, end in info["hits"]:
                 if version[-1].isdigit() and int(version[-1]) != device:
                     continue  # for single devices, only look at the one beside the noise
-                during = [ok for (a, b, _), ok in zip(timed, right) if a < end and b > start]
-                kept.setdefault(version.rstrip("012"), []).extend(during)
-    print(f"{len(meetings)} meetings, {total} spoken words. Words heard correctly while a noise sounds beside one device:")
-    names = dict(device="that device alone", average="average of all three", coughcut="CoughCut", before="that device, without the noise")
-    for version, name in names.items():
-        print(f"  {name:32}{np.mean(kept[version]):6.1%}   of {len(kept[version])}")
-    print("Word error rate over the whole time:")
-    print(f"  {'best single device':32}{min(mistakes[f'device{i}'] for i in range(3)) / total:6.1%}")
-    for version in ("average", "coughcut"):
-        print(f"  {names[version]:32}{mistakes[version] / total:6.1%}")
-    print(f"  {'best single device, no noise':32}{min(mistakes[f'before{i}'] for i in range(3)) / total:6.1%}")
+                kept[version.rstrip("012")][-1] += [ok for (a, b, _), ok in zip(timed, right) if a < end and b > start]
+    names = dict(device="the device beside the noise", average="average of all three", paper="leaving out the loud ones",
+                 coughcut="CoughCut", before="that device, without the noise")
+    print(f"{len(meetings)} meetings, {total} spoken words, {sum(map(len, kept['coughcut']))} of them during a noise\n")
+    print(f"{'':32}words heard during a noise   words wrong overall   background, 1 to 5   whole sound, 1 to 5")
+    for kind in kinds:
+        versions = [v for v in VERSIONS if v.rstrip("012") == kind]
+        score = np.mean([heard[m, v][1] for m in meetings for v in versions], 0)
+        best = min(wrong[v] for v in versions) / total
+        print(f"{names[kind]:32}{np.mean(sum(kept[kind], [])):26.1%}{best:22.1%}{score[0]:21.2f}{score[1]:22.2f}")
+    print("\nThe three devices count together, except in 'words wrong overall', which takes the best of them.")
+    for other in ("device", "average", "paper"):
+        gains = [np.mean(ours) - np.mean(theirs) for ours, theirs in zip(kept["coughcut"], kept[other]) if ours]
+        better, worse = sum(g > 0 for g in gains), sum(g < 0 for g in gains)
+        print(f"CoughCut against {names[other]}: {average_gain(gains)}, better in {better} meetings and worse in {worse}")
