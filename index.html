@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CleanTake</title>
+<link rel="stylesheet" href="style.css">
+<h1>CleanTake</h1>
+<p>Every phone ruined a different moment. Keep the best of each.</p>
+<label>Open 2 to 5 recordings of one moment <input id="files" type="file" accept="audio/*,video/*" multiple></label>
+<button id="demo">Try the example</button>
+<p id="status" role="status">Sound or video. Nothing leaves this computer.</p>
+<main id="desk" hidden>
+  <div id="lanes"></div>
+  <audio id="player" controls></audio>
+  <button id="undo">Undo my changes</button>
+  <a id="save" download="clean-take.wav">Save the clean take</a>
+  <p>Press a name to hear it, or a piece of a recording to use it there. <b>Red</b> is noise others did not hear.</p>
+</main>
+<script type="module" src="app.js"></script>
+</html>

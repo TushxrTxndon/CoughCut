@@ -1,0 +1,104 @@
+import { HOP, RATE } from "./spectrum.js";
+import { loudest, toWav } from "./wav.js";
+
+const $ = id => document.getElementById(id), player = $("player"), worker = new Worker("worker.js", { type: "module" });
+const LONGEST = 5 * 60; // seconds; much longer recordings would fill the browser's memory
+const PIECE = 256; // frames in the longest piece that one press replaces, about 3 seconds
+const NOISY = 5; // decibels above the quietest phone that are drawn as noise
+let names, take, automatic, pieces, sounds;
+
+async function decode(file) {
+  const context = new OfflineAudioContext(1, 1, RATE);
+  const sound = await context.decodeAudioData(await file.arrayBuffer()).catch(() => {
+    throw new Error(`This browser cannot read the sound in ${file.name}.`);
+  });
+  if (sound.duration < 2 || sound.duration > LONGEST) throw new Error(`${file.name} must last 2 seconds to 5 minutes.`);
+  const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
+  return { name: file.name, samples: sides[0].map((_, i) => sides.reduce((sum, s) => sum + s[i] / sides.length, 0)) };
+}
+
+async function open(files) {
+  player.pause();
+  $("status").textContent = "Lining up the recordings…";
+  try {
+    if (files.length < 2 || files.length > 5) throw new Error("Choose 2 to 5 recordings of the same moment.");
+    const clips = await Promise.all(files.map(decode));
+    names = clips.map(clip => clip.name);
+    worker.postMessage({ clips });
+  } catch (error) {
+    $("status").textContent = error.message;
+  }
+}
+
+worker.onmessage = ({ data }) => {
+  if (data.error) return $("status").textContent = data.error;
+  take = { ...take, ...data };
+  if (data.tracks) {
+    automatic = data.picks;
+    const starts = [...automatic.keys()].filter(f => f % PIECE === 0 || automatic[f] !== automatic[f - 1]);
+    pieces = starts.map((from, i) => ({ from, to: starts[i + 1] ?? automatic.length }));
+    $("status").textContent = `${names.length} recordings matched.`;
+  }
+  sounds?.forEach(URL.revokeObjectURL);
+  sounds = [take.result, ...take.tracks].map(samples => URL.createObjectURL(toWav(samples)));
+  $("save").href = sounds[0];
+  $("desk").hidden = false;
+  $("lanes").replaceChildren(lane(0, "Clean take", take.result, f => take.picks[f]), ...take.tracks.map(phoneLane));
+  listen(0);
+};
+
+const element = (tag, text = "", className = "") =>
+  Object.assign(document.createElement(tag), { textContent: text, className });
+
+function phoneLane(samples, phone) {
+  const row = lane(phone + 1, names[phone], samples, f => take.extra[phone][f] > NOISY ? "noise" : phone);
+  const { offset, drift } = take.matches[phone];
+  row.style.setProperty("--own", `var(--p${phone})`);
+  row.firstChild.append(element("small", `${(-offset / RATE).toFixed(2)} s, clock ${(drift * 1e6).toFixed(0)} ppm`));
+  row.lastChild.append(...pieces.map(piece => pieceButton(piece, phone)));
+  return row;
+}
+
+/** One version of the sound: a button to hear it, and its waveform coloured frame by frame. */
+function lane(index, name, samples, colourAt) {
+  const row = element("div", "", "lane"), wave = element("div", "", "wave"), canvas = element("canvas"), width = 1000;
+  Object.assign(canvas, { width, height: 84 });
+  const pen = canvas.getContext("2d"), colours = getComputedStyle(document.body), step = samples.length / width;
+  const peaks = Array.from({ length: width }, (_, x) => loudest(samples.subarray(x * step, (x + 1) * step)));
+  const top = Math.max(...peaks);
+  peaks.forEach((peak, x) => {
+    const size = 42 * peak / top;
+    pen.fillStyle = colours.getPropertyValue(`--p${colourAt(Math.floor(x * step / HOP))}`);
+    pen.fillRect(x, 42 - size, 1, 1 + 2 * size);
+  });
+  wave.append(canvas);
+  row.append(element("button", name), wave);
+  row.firstChild.onclick = () => listen(index);
+  return row;
+}
+
+/** An invisible button over part of a waveform. Pressing it uses that recording there. */
+function pieceButton({ from, to }, phone) {
+  const button = element("button"), percent = f => `${f / take.picks.length * 100}%`;
+  const time = f => (f * HOP / RATE).toFixed(1);
+  Object.assign(button.style, { left: percent(from), width: percent(to - from) });
+  button.title = `Use ${names[phone]} from ${time(from)} to ${time(to)} seconds`;
+  button.ariaPressed = take.picks[from] === phone;
+  button.onclick = () => worker.postMessage({ picks: take.picks.map((pick, f) => f >= from && f < to ? phone : pick) });
+  return button;
+}
+
+/** Change which version is playing without losing the place. */
+function listen(choice) {
+  const at = player.currentTime, playing = !player.paused;
+  player.src = sounds[choice];
+  player.currentTime = at;
+  if (playing) player.play();
+  [...$("lanes").children].forEach((row, i) => { row.firstChild.ariaPressed = i === choice; });
+}
+
+const example = async letter => new File([await (await fetch(`demo/phone-${letter}.m4a`)).blob()], `Phone ${letter}`);
+$("demo").onclick = async () => open(await Promise.all(["A", "B", "C"].map(example)));
+$("files").onchange = event => open([...event.target.files]);
+$("undo").onclick = () => worker.postMessage({ picks: automatic });
+player.ontimeupdate = () => $("desk").style.setProperty("--at", player.currentTime / player.duration || 0);
