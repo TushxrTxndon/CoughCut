@@ -3,17 +3,15 @@ import { HOP, RATE } from "./spectrum.js";
 import { loudest, toWav } from "./wav.js";
 
 const $ = id => document.getElementById(id), player = $("player"), worker = new Worker("worker.js", { type: "module" });
-const LONGEST = 5 * 60; // seconds; much longer recordings would fill the browser's memory
 const PIECE = 256; // frames in the longest piece that one press replaces, about 3 seconds
-const NOISY = 5; // decibels above the quietest phone that are drawn as noise
-let names, take, automatic, pieces, sounds;
+const NOISY = 5; // decibels from normal that are shown as noise
+let take, automatic, pieces, sounds;
 
 async function decode(file) {
-  const context = new OfflineAudioContext(1, 1, RATE);
-  const sound = await context.decodeAudioData(await file.arrayBuffer()).catch(() => {
+  const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await file.arrayBuffer()).catch(() => {
     throw new Error(`This browser cannot read the sound in ${file.name}.`);
   });
-  if (sound.duration < 2 || sound.duration > LONGEST) throw new Error(`${file.name} must last 2 seconds to 5 minutes.`);
+  if (sound.duration < 2 || sound.duration > 300) throw new Error(`${file.name} must last 2 seconds to 5 minutes.`);
   const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
   return { name: file.name, samples: sides[0].map((_, i) => sides.reduce((sum, s) => sum + s[i] / sides.length, 0)) };
 }
@@ -23,9 +21,7 @@ async function open(files) {
   $("status").textContent = "Lining up the recordings…";
   try {
     if (files.length < 2 || files.length > 5) throw new Error("Choose 2 to 5 recordings of the same moment.");
-    const clips = await Promise.all(files.map(decode));
-    names = clips.map(clip => clip.name);
-    worker.postMessage({ clips });
+    worker.postMessage({ clips: await Promise.all(files.map(decode)) });
   } catch (error) {
     $("status").textContent = error.message;
   }
@@ -38,8 +34,9 @@ worker.onmessage = ({ data }) => {
     automatic = data.picks;
     const starts = [...automatic.keys()].filter(f => f % PIECE === 0 || automatic[f] !== automatic[f - 1]);
     pieces = starts.map((from, i) => ({ from, to: starts[i + 1] ?? automatic.length }));
-    $("status").textContent = `${names.length} recordings matched.`;
   }
+  const noisy = take.picks.filter((pick, f) => take.extra[pick][f] > NOISY).length / take.picks.length;
+  $("status").textContent = `${take.tracks.length} recordings matched, ${(noisy * 100).toFixed(1)}% still noisy.`;
   sounds?.forEach(URL.revokeObjectURL);
   sounds = [take.result, ...take.tracks].map(samples => URL.createObjectURL(toWav(samples)));
   $("save").href = sounds[0];
@@ -52,16 +49,16 @@ const element = (tag, textContent = "", className = "") =>
   Object.assign(document.createElement(tag), { textContent, className });
 
 function phoneLane(samples, phone) {
-  const row = lane(phone + 1, names[phone], samples, f => take.extra[phone][f] > NOISY ? "noise" : phone);
-  const { offset, drift } = take.matches[phone];
+  const { name, offset, drift } = take.matches[phone], row = lane(phone + 1, name, samples, () => phone);
+  const start = ((-offset - take.start) / RATE).toFixed(2), clock = (drift * 1e6).toFixed(0);
   row.style.setProperty("--own", `var(--p${phone})`);
-  row.firstChild.append(element("small", `${(-offset / RATE).toFixed(2)} s, clock ${(drift * 1e6).toFixed(0)} ppm`));
+  row.firstChild.append(element("small", `starts at ${start} s, clock ${clock} ppm`));
   row.lastChild.append(...pieces.map(piece => pieceButton(piece, phone)));
   return row;
 }
 
-/** One version of the sound: a button to hear it, and its waveform coloured frame by frame. */
-function lane(index, name, samples, colourAt) {
+/** One version of the sound: a button to hear it, and its waveform in the colour of the phone it came from. */
+function lane(index, name, samples, phoneAt) {
   const row = element("div", "", "lane"), wave = element("div", "", "wave"), canvas = element("canvas"), width = 1000;
   Object.assign(canvas, { width, height: 84 });
   const pen = canvas.getContext("2d"), colours = getComputedStyle(document.body), step = samples.length / width;
@@ -69,7 +66,8 @@ function lane(index, name, samples, colourAt) {
   const top = Math.max(...peaks);
   peaks.forEach((peak, x) => {
     const size = 42 * peak / top;
-    pen.fillStyle = colours.getPropertyValue(`--p${colourAt(Math.floor(x * step / HOP))}`);
+    const f = Math.floor(x * step / HOP), phone = phoneAt(f);
+    pen.fillStyle = colours.getPropertyValue(`--p${take.extra[phone][f] > NOISY ? "noise" : phone}`);
     pen.fillRect(x, 42 - size, 1, 1 + 2 * size);
   });
   wave.append(canvas);
@@ -82,7 +80,7 @@ function pieceButton({ from, to }, phone) {
   const button = element("button"), percent = f => `${f / take.picks.length * 100}%`;
   const time = f => (f * HOP / RATE).toFixed(1), usable = f => f >= from && f < to && take.extra[phone][f] < MISSING;
   Object.assign(button.style, { left: percent(from), width: percent(to - from) });
-  button.title = `Use ${names[phone]} from ${time(from)} to ${time(to)} seconds`;
+  button.title = `Use ${take.matches[phone].name} from ${time(from)} to ${time(to)} seconds`;
   button.ariaPressed = take.picks[from] === phone;
   button.disabled = !take.picks.some((_, f) => usable(f));
   button.onclick = () => worker.postMessage({ picks: take.picks.map((pick, f) => usable(f) ? phone : pick) });

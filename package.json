@@ -1,5 +1,5 @@
 {
-  "name": "cleantake",
+  "name": "coughcut",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test" }

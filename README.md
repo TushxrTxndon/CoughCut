@@ -1,24 +1,36 @@
-# CleanTake
+# CoughCut
 
 **Every phone ruined a different moment. Keep the best of each.**
 
-Two or more people record the same speech, lesson or show. One recording has a cough in it, another a ringing phone,
-a third someone rustling a bag. CleanTake lines the recordings up and, at every moment, uses the one that was not disturbed.
+![Three recordings with their noise in red, and a clean take that steps around all of it](docs/coughcut.png)
 
-**[Try it in your browser](https://tushxrtxndon.github.io/Cleantake/)** and press "Try the example".
+Two or more people record the same speech, lesson or show. One recording has a cough in it, another a ringing phone,
+a third someone rustling a bag. CoughCut lines the recordings up and, at every moment, uses the one that was not disturbed.
+
+**[Try it in your browser](https://tushxrtxndon.github.io/coughcut/)** and press "Try the example".
 Your recordings stay on your computer.
 
-Code Olympics Winter 2026, **Sprint** lane: 299 of 300 lines, no libraries.
+Code Olympics Winter 2026, **Sprint** lane: 300 of 300 lines, no libraries.
 
 ## What you can do
 
 - Open 2 to 5 sound or video files, from 2 seconds to 5 minutes long. They can start at different times.
 - See where each recording was disturbed (red) and which one is used at each moment (its colour in the clean take).
+- See how much of the clean take is still noisy, because no phone got that moment right. Those places stay red.
 - Press a name to switch between the clean take and any single recording without losing your place.
 - Press any piece of a recording to use that one there instead. Pieces where a phone recorded nothing cannot be chosen.
-- Save the result as a WAV file.
+- Save the result as a WAV file. To save a lined-up single recording, press its name, then use the menu of the player.
 
 Two recordings are enough. Recordings of something else are refused instead of being mixed in.
+
+### Put the clean sound on your video
+
+Each recording shows when it starts in the clean take. If yours says "starts at 0.40 s", this replaces the sound and leaves the
+picture untouched (it needs [ffmpeg](https://ffmpeg.org)):
+
+```
+ffmpeg -i video.mp4 -ss 0.40 -i clean-take.wav -map 0:v -map 1:a -c:v copy -shortest fixed.mp4
+```
 
 ## Run it yourself
 
@@ -51,10 +63,11 @@ the quietest one that another recording confirms to within 4 dB.
 recording `i` at frame `t` is either to stay on it, or to change to it from whichever recording was cheapest so far:
 
 ```
-cost(i, t) = noise(i, t) + min( cost(i, t-1),  25 + min over all j of cost(j, t-1) )
+cost(i, t) = noise(i, t) + min( cost(i, t-1),  change(t) + min over all j of cost(j, t-1) )
 ```
 
-Changing costs the same from anywhere, so the inner minimum is worked out once per frame. N recordings of T frames take
+`change(t)` is 25 at the usual loudness and less when it is quiet, so recordings are joined in the pauses, as a film editor would.
+It is the same for every pair of recordings, so the inner minimum is worked out once per frame. N recordings of T frames take
 N x T steps instead of N x N x T, and the result is the cheapest of all possible routes, not a guess made frame by frame.
 
 **4. Join** ([spectrum.js](spectrum.js)). The chosen pieces are evened out in tone and overlapped, so one fades into the next.
@@ -68,7 +81,7 @@ noise to one phone at a time. The table shows how much further the music stands 
 
 | Recordings | Noise reaching the other phones | Improvement |
 |---|---|---|
-| 3 | None | 31 to 45 dB |
+| 3 | None | 37 to 38 dB |
 | 2 | None | 12 to 26 dB |
 | 3 | 14 dB quieter | 3 to 9 dB |
 | 3 | 6 dB quieter | 0 to 3 dB |
@@ -80,7 +93,6 @@ Simply averaging the recordings was worse than the best single phone in 9 of the
 - **Noise that every phone hears almost equally stays in.** The last row of the table shows this.
 - If two of three phones hear the same noise equally loudly, the majority wins and the noise stays.
 - With only two recordings, a phone that is covered up cannot be told apart from a clean one, so check those places by ear.
-- If a phone turns its own volume down by about 6 dB, it may still be used for part of that time.
 - The noise in the benchmark was added digitally, and the figures do not measure how natural the joins sound. No listening
   test has been done yet.
 - The limit for refusing unrelated recordings was set on the same concert clips that it was tested on.
@@ -90,9 +102,12 @@ Simply averaging the recordings was worse than the best single phone in 9 of the
 
 - [Audio Enhancement from Multiple Crowdsourced Recordings](https://arxiv.org/abs/2408.17434) (Aziz, Adi and Peleg, 2024) set out this
   problem. Their method drops outliers and averages the rest. This program picks one recording at a time instead.
-- [pavangupta352/cleantake](https://github.com/pavangupta352/cleantake) is a desktop app with the same name, found after this one was
-  built. It suggests repairs to one main recording from its backups, for a person to accept, and has many more editing features.
-  Here there is no main recording: the whole take is put together automatically from equal ones, in the browser.
+- [pavangupta352/cleantake](https://github.com/pavangupta352/cleantake) is a desktop app for the same problem, found after this one was
+  built under the same name. It suggests repairs to one main recording from its backups, for a person to accept, and has many more editing features.
+  Here there is no main recording: the whole take is put together automatically from equal ones, in the browser. Marking what
+  no recording could repair was inspired by it.
+- [Auphonic](https://auphonic.com) finds coughs in a single recording and cuts them out. CoughCut needs a second recording, and
+  keeps the words that were spoken during the cough.
 
 ## Credits
 

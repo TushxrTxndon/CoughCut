@@ -8,7 +8,7 @@ let take;
 onmessage = ({ data }) => {
   try {
     if (data.clips) take = compare(lineUp(data.clips));
-    const picks = data.picks ?? choose(take.extra);
+    const picks = data.picks ?? choose(take);
     postMessage({ ...(data.clips && take), picks, result: splice(take.tracks, picks, take.gains) });
   } catch (error) {
     postMessage({ error: error.message });

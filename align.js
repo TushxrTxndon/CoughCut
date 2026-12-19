@@ -69,13 +69,13 @@ export function lineUp(clips) {
   const trust = rough.map(row => row.reduce((sum, match) => sum + Math.min(match.sure, 3), 0));
   const base = trust.indexOf(Math.max(...trust)), stray = clips.filter((_, i) => rough[base][i].sure < SURE);
   if (stray.length) throw new Error(`Could not match ${stray.map(clip => clip.name).join(" and ")} to the others.`);
-  const matches = clips.map((clip, i) => i === base ? { offset: 0, drift: 0 }
-    : fineMatch(clips[base].samples, clip.samples, rough[base][i].shift * HOP));
+  const matches = clips.map(({ name, samples }, i) => i === base ? { name, offset: 0, drift: 0 }
+    : { name, ...fineMatch(clips[base].samples, samples, rough[base][i].shift * HOP) });
   const start = Math.min(...matches.map(m => -m.offset));
   const end = Math.max(...clips.map((clip, i) => clip.samples.length - matches[i].offset));
   const tracks = clips.map(({ samples }, i) => Float32Array.from({ length: Math.ceil(end - start) }, (_, t) => {
     const at = (t + start) * (1 + matches[i].drift) + matches[i].offset, before = Math.floor(at), part = at - before;
     return (samples[before] ?? 0) * (1 - part) + (samples[before + 1] ?? 0) * part;
   }));
-  return { base, tracks, matches };
+  return { base, tracks, start, matches };
 }

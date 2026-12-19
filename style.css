@@ -4,7 +4,7 @@ h1 { margin: 0; font-size: 2.6rem; letter-spacing: -0.04em; }
 button, label, a { display: inline-block; padding: 0.5rem 1rem; border: 2px solid var(--ink); border-radius: 6px; }
 button, a { font: inherit; color: inherit; background: #fff; cursor: pointer; text-decoration: none; }
 audio { width: 100%; margin: 1rem 0; }
-.lane { --own: var(--ink); display: grid; grid-template-columns: 11rem 1fr; gap: 12px; margin: 0.5rem 0; }
+.lane { --own: var(--ink); display: grid; grid-template-columns: 14rem 1fr; gap: 12px; margin: 0.5rem 0; }
 .lane > button { text-align: left; overflow-wrap: anywhere; border-color: var(--own); }
 .lane > button[aria-pressed="true"] { color: #fff; background: var(--own); }
 small { display: block; }

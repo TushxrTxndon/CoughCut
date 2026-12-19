@@ -15,7 +15,7 @@ function shareOfBrokenPhone(fault) {
       return i > 4 * RATE && i < 7 * RATE ? fault(v, dull) : v;
     });
   });
-  const during = choose(analyse(clips).extra).subarray(4.2 * RATE / HOP, 6.8 * RATE / HOP);
+  const during = choose(analyse(clips)).subarray(4.2 * RATE / HOP, 6.8 * RATE / HOP);
   return during.filter(pick => pick === 0).length / during.length;
 }
 
@@ -25,7 +25,7 @@ test("avoids a phone that stops recording", () => assert.equal(shareOfBrokenPhon
 
 test("the order of the files never changes the choice: all six orders", () => {
   const clips = room(song.slice(0, 6 * RATE), (sound, p) => disturb(sound, "cough", 1.8 + 1.2 * p, 0.6, 0.9));
-  const names = order => [...choose(analyse(order.map(i => clips[i])).extra)].map(pick => order[pick]);
+  const names = order => [...choose(analyse(order.map(i => clips[i])))].map(pick => order[pick]);
   const first = names([0, 1, 2]);
   for (const order of [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
     const other = names(order), same = first.filter((pick, f) => pick === other[f]).length / first.length;
@@ -35,7 +35,7 @@ test("the order of the files never changes the choice: all six orders", () => {
 
 test("identical recordings come back unchanged", () => {
   const samples = record(song, places[0]), take = analyse([{ name: "a", samples }, { name: "b", samples }]);
-  const result = splice(take.tracks, choose(take.extra), take.gains);
+  const result = splice(take.tracks, choose(take), take.gains);
   for (let i = 2048; i < samples.length - 2048; i++) assert.ok(Math.abs(result[i] - samples[i]) < 1e-3, `sample ${i}`);
 });
 
@@ -43,9 +43,11 @@ test("no other route is cheaper: checked against all 6561 routes, 50 times", () 
   const rnd = dice(3), frames = 8;
   for (let round = 0; round < 50; round++) {
     const extra = [0, 1, 2].map(() => Float32Array.from({ length: frames }, () => 15 + 15 * rnd()));
-    const price = route => route.reduce((sum, p, f) => sum + extra[p][f] + (f && p !== route[f - 1] ? 25 : 0), 0);
+    const calm = Float32Array.from({ length: frames }, () => 20 * rnd()), usual = [...calm].sort((a, b) => a - b)[frames / 2];
+    const change = calm.map(level => 25 * Math.max(0.1, 10 ** ((level - usual) / 40)));
+    const price = route => route.reduce((sum, p, f) => sum + extra[p][f] + (f && p !== route[f - 1] ? change[f] : 0), 0);
     let cheapest = Infinity;
     for (let n = 0; n < 3 ** frames; n++) cheapest = Math.min(cheapest, price(Array.from({ length: frames }, (_, f) => Math.floor(n / 3 ** f) % 3)));
-    assert.ok(Math.abs(price([...choose(extra)]) - cheapest) < 1e-3);
+    assert.ok(Math.abs(price([...choose({ extra, calm })]) - cheapest) < 1e-3);
   }
 });

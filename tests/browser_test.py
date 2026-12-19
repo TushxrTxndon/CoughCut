@@ -1,5 +1,5 @@
 """Drives the real page in Chrome. Needs: pip install playwright, and Chrome. Run: python tests/browser_test.py"""
-import functools, http.server, pathlib, tempfile, threading, wave
+import functools, http.server, pathlib, sys, tempfile, threading, wave
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -35,12 +35,16 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
 
     page.click("#demo")
     page.wait_for_selector("#desk:not([hidden])", timeout=60000)
-    check("the example is matched", status.inner_text() == "3 recordings matched.")
+    check("the example is matched and clean", status.inner_text().startswith("3 recordings matched, 0."))
     automatic = used()
     check("a phone that had not started yet cannot be chosen", pieces(4).first.is_disabled())
     free = page.locator(".lane:nth-child(2) .wave button[aria-pressed=false]:enabled").first
     change(free.click)
     check("pressing a piece uses it", used() != automatic)
+    spans = pieces(2).evaluate_all("all => all.map(b => b.title.match(/from ([\\d.]+) to ([\\d.]+)/).slice(1).map(Number))")
+    ringing = next(i for i, (start, end) in enumerate(spans) if start <= 13 < end)  # phone A rings from 12 to 14 seconds
+    change(pieces(2).nth(ringing).click)
+    check("choosing a ringing phone by hand is reported as noisy", float(status.inner_text().split(", ")[1].split("%")[0]) > 3)
     change(page.locator("#undo").click)
     check("undo brings the automatic choice back", used() == automatic)
     page.locator(".lane:nth-child(3) > button").click()
@@ -60,3 +64,6 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         page.wait_for_function("text => document.querySelector('#status').textContent.includes(text)", arg=message, timeout=15000)
         check(name, True)
     check("no errors on the page", not problems)
+    if len(sys.argv) > 1:  # python tests/browser_test.py picture.png
+        page.set_viewport_size({"width": 1180, "height": 760})
+        page.screenshot(path=sys.argv[1])
