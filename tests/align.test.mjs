@@ -6,15 +6,23 @@ import { disturb, places, record, room, tune } from "./test_room.mjs";
 
 const song = tune(24), cough = (sound, p) => disturb(sound, "cough", 4 + 5 * p, 0.8, 0.9);
 
-test("finds start times and clock speeds to 2 ms, at the start, middle and end", () => {
-  const { base, matches } = lineUp(room(song, cough));
-  for (const seconds of [2, 12, 22]) {
+function checkPositions(sound, phones) {
+  const { base, matches } = lineUp(room(sound, cough, phones)), length = sound.length / RATE;
+  for (const seconds of [2, length / 2, length - 2]) {
     const truth = ({ start = 0, ppm = 0 }) => (seconds - start) * RATE / (1 + ppm * 1e-6);
-    places.forEach((place, p) => {
-      const error = truth(places[base]) * (1 + matches[p].drift) + matches[p].offset - truth(place);
-      assert.ok(Math.abs(error) < 0.002 * RATE, `phone ${p + 1} is ${error / RATE * 1000} ms off at ${seconds} s`);
+    phones.forEach((phone, p) => {
+      const error = truth(places[phones[base]]) * (1 + matches[p].drift) + matches[p].offset - truth(places[phone]);
+      assert.ok(Math.abs(error) < 0.002 * RATE, `phone ${phone + 1} is ${error / RATE * 1000} ms off at ${seconds} s`);
     });
   }
+  return matches;
+}
+
+test("finds start times to 2 ms, at the start, middle and end", () => { checkPositions(song, [0, 1, 2]); });
+
+test("in a long recording, follows clocks that run at different speeds", () => {
+  const drift = Math.max(...checkPositions(tune(135), [1, 2]).map(match => Math.abs(match.drift))); // the clocks differ by 70 ppm
+  assert.ok(Math.abs(drift - 70e-6) < 5e-6, `measured ${drift * 1e6} ppm`);
 });
 
 test("refuses a recording of something else", () => {

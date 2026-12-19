@@ -3,11 +3,11 @@ import { RATE } from "../spectrum.js";
 
 export function dice(seed) { return () => (seed = (seed * 16807) % 2147483647) / 1073741824 - 1; }
 
-/** A plucked-string melody (Karplus-Strong), so that the demo has no licence to worry about. */
+/** A plucked-string melody (Karplus-Strong), so that the tests need no recordings. It does not repeat in 3 minutes. */
 export function tune(seconds) {
   const out = new Float32Array(seconds * RATE), rnd = dice(11), notes = [0, 4, 7, 12, 11, 7, 4, 2, 5, 9, 12, 14, 12, 9, 7, 5, 4, 7, 11, 16, 14, 11, 7, 2];
   for (let i = 0, t = 0; t < seconds - 0.3; t += i % 4 === 3 ? 0.42 : 0.28, i++) {
-    for (const [semi, level] of [[notes[(i * 5 + (i >> 3)) % notes.length], 0.5], ...(i % 4 ? [] : [[notes[(i * 3) % 8] - 12, 0.4]])]) {
+    for (const [semi, level] of [[notes[(i * 5 + (i >> 3) + 7 * Math.floor(i / 192)) % notes.length], 0.5], ...(i % 4 ? [] : [[notes[(i * 3) % 8] - 12, 0.4]])]) {
       const period = Math.round(RATE / (261.63 * 2 ** (semi / 12))), string = Float64Array.from({ length: period }, rnd);
       for (let k = 0, s = Math.round(t * RATE); k < 1.4 * RATE && s + k < out.length; k++) {
         const at = k % period;

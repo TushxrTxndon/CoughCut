@@ -49,7 +49,7 @@ function roughMatch(a, b) {
 /** Refine a rough match to a fraction of a millisecond, and measure how fast the two clocks drift apart. */
 function fineMatch(a, b, rough) {
   const from = Math.max(0, -rough), room = Math.min(a.length, b.length - rough) - from, span = Math.min(SPAN, room);
-  const count = Math.min(6, Math.ceil((room - span) / RATE) + 1), points = [];
+  const points = [], count = Math.ceil(Math.min((room - span) / RATE + 1, 6 + room / RATE / 10));
   for (let i = 0; i < count; i++) {
     const at = from + Math.round((room - span) * i / Math.max(1, count - 1));
     const match = correlate([cut(a, at, span, span / THIN)], [cut(b, at + rough, span, span / THIN)], true);
@@ -58,7 +58,7 @@ function fineMatch(a, b, rough) {
     points.push([at + span / 2, rough + best * THIN]);
   }
   const slopes = points.flatMap((p, i) => points.slice(i + 2).map(q => (q[1] - p[1]) / (q[0] - p[0])));
-  const drift = room > 20 * RATE ? median(slopes) : 0; // clocks drift too slowly to measure it in a short recording
+  const drift = room > 120 * RATE ? median(slopes) : 0; // in less time, echoes shift a match more than the clocks do
   return { offset: median(points.map(([x, y]) => y - drift * x)), drift };
 }
 
