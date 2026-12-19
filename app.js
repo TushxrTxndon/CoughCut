@@ -83,16 +83,15 @@ function pieceButton({ from, to }, phone) {
 
 /** Change which version is playing without losing the place. */
 function listen(choice) {
-  const at = player.currentTime, playing = !player.paused;
-  Object.assign(player, { src: sounds[choice], currentTime: at });
-  if (playing) player.play();
+  Object.assign(player, { autoplay: !player.paused, src: sounds[choice], currentTime: player.currentTime });
   [...$("lanes").children].forEach((row, i) => { row.firstChild.ariaPressed = i === choice; });
 }
 
-const example = async letter => new File([await (await fetch(`demo/phone-${letter}.m4a`)).blob()], `Example ${letter}`);
+const example = async (path, name) => new File([await (await fetch(`demo/${path}.m4a`)).blob()], name);
+const cough = example("cough", "Cough").then(decode); // a real one
 $("files").onchange = event => open([...event.target.files]).catch(report);
 $("undo").onclick = () => worker.postMessage({});
-$("cough").onclick = () => worker.postMessage({ cough: Math.floor(player.currentTime * RATE / HOP) });
+$("cough").onclick = async () => worker.postMessage({ noise: await cough, at: player.currentTime });
 player.ontimeupdate = () => $("desk").style.setProperty("--at", player.currentTime / player.duration || 0);
-const examples = await Promise.all(["A", "B", "C"].map(example));
+const examples = await Promise.all([..."ABC"].map(letter => example(`phone-${letter}`, `Example ${letter}`)));
 if (!$("files").files.length) open(examples).catch(report); // unless someone was faster

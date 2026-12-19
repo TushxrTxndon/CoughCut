@@ -5,7 +5,8 @@ const THIN = 4, LOW = RATE / THIN; // refining uses only sounds below 4 kHz, so 
 const REACH = 550; // thinned samples to search around the rough match, about 50 ms
 const SPAN = 2 ** 17; // samples compared at once when refining, about 3 seconds
 
-export const median = list => Float64Array.from(list).sort()[list.length >> 1];
+export const quantile = (list, share) => Float64Array.from(list).sort()[list.length * share | 0];
+export const median = list => quantile(list, 0.5);
 
 /** How well b matches a at every shift, added up over channels. `timing` ignores loudness and compares phase alone. */
 function correlate(a, b, timing) {
