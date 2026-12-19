@@ -93,6 +93,7 @@ Simply averaging the recordings was worse than the best single phone in 9 of the
 - **Noise that every phone hears almost equally stays in.** The last row of the table shows this.
 - If two of three phones hear the same noise equally loudly, the majority wins and the noise stays.
 - With only two recordings, a phone that is covered up cannot be told apart from a clean one, so check those places by ear.
+- If a phone turns its own volume down by about 6 dB, it may still be used for part of that time, so the sound can dip.
 - The noise in the benchmark was added digitally, and the figures do not measure how natural the joins sound. No listening
   test has been done yet.
 - The limit for refusing unrelated recordings was set on the same concert clips that it was tested on.
