@@ -15,7 +15,7 @@ import { splice } from "./spectrum.js";
 const read = file => new Float32Array(new Uint8Array(execFileSync("ffmpeg",
   ["-v", "error", "-i", file, "-ac", "1", "-ar", "44100", "-f", "f32le", "-"], { maxBuffer: 1e9 })).buffer);
 const take = compare(lineUp(["A", "B", "C"].map(name => ({ name, samples: read(`demo/phone-${name}.m4a`) })))), picks = choose(take);
-const bytes = new Uint8Array(splice(take.tracks, picks, tone(take, picks)).buffer);
+const bytes = new Uint8Array(splice(take.tracks, picks, tone(take, picks), take).buffer);
 for (let at = 0; at < bytes.length;) at += writeSync(1, bytes, at);
 """
 

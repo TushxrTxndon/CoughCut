@@ -56,7 +56,7 @@ for (const [dinner, [minutes, devices]] of Object.entries(dinners)) {
     const { tracks, matches, base, start } = lined, take = compare(lined), picks = choose(take), even = evened(take, picks.length);
     matches.forEach((m, p) => { if (p !== base) errors.push(Math.abs(m.offset / RATE + starts[p] - starts[base]) * 1000); });
     changes += picks.filter((pick, f) => f && pick !== picks[f - 1]).length;
-    const versions = { coughcut: splice(tracks, picks, tone(take, picks)), paper: leaveOutLoud(even) };
+    const versions = { coughcut: splice(tracks, picks, tone(take, picks), take), paper: leaveOutLoud(even) };
     versions.average = even[0].map((_, t) => (even[0][t] + even[1][t] + even[2][t]) / 3);
     tracks.forEach((track, p) => { versions[`device${p}`] = track; });
     for (const [name, sound] of Object.entries(versions)) writeFileSync(join(folder, `${dinner}-${at}.${name}.f32`), new Uint8Array(sound.buffer));

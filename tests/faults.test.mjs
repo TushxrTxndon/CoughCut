@@ -43,8 +43,17 @@ test("the order of the files never changes the choice: all six orders", () => {
 
 test("identical recordings come back unchanged", () => {
   const samples = record(song, places[0]), take = analyse([{ name: "a", samples }, { name: "b", samples }]);
-  const picks = choose(take), result = splice(take.tracks, picks, tone(take, picks));
+  const picks = choose(take), result = splice(take.tracks, picks, tone(take, picks), take);
   for (let i = 2048; i < samples.length - 2048; i++) assert.ok(Math.abs(result[i] - samples[i]) < 1e-3, `sample ${i}`);
+});
+
+test("a pitch that is faint on one phone comes back from the others, but not from a noisy one", () => {
+  const note = strength => new Float32Array(20 * HOP).map((_, i) => strength * Math.sin(i * 0.142)), bands = Array(24).fill(0);
+  const join = noise => splice([note(0.1), note(0.3)], new Uint8Array(19), bands.map(() => new Float32Array(19)),
+    { gains: [bands, bands], extra: [new Float32Array(19), new Float32Array(19).fill(noise)] });
+  const loudness = sound => Math.max(...sound.subarray(5 * HOP, 12 * HOP)), average = Math.sqrt((0.1 ** 2 + 0.3 ** 2) / 2);
+  assert.ok(Math.abs(loudness(join(0)) - average) < 0.01, `${loudness(join(0))}, not ${average}`);
+  assert.ok(Math.abs(loudness(join(20)) - 0.1) < 0.005, `a noise leaks in: ${loudness(join(20))}`);
 });
 
 test("no other route is cheaper: checked against all 6561 routes, 50 times", () => {

@@ -5,14 +5,13 @@
 <title>CoughCut</title>
 <link rel="stylesheet" href="style.css">
 <h1>CoughCut</h1>
-<p>Every phone ruined a different moment. Keep the best of each. Nothing leaves this computer.</p>
+<p>One cough can turn “never” into “now”. Keep the best of every phone. Nothing leaves this computer.</p>
 <label>Open 2 to 5 recordings of your own <input id="files" type="file" accept="audio/*,video/*" multiple></label>
 <p id="status" role="status">Loading the example…</p>
 <main id="desk" hidden>
-  <div id="lanes"></div>
-  <audio id="player" controls></audio>
-  <button id="cough">Cough on the phone in use</button> <button id="undo">Choose automatically</button>
-  <a id="save" download="clean-take.wav">Save the clean take</a>
-  <p>Press a name to hear it, or a piece of a recording to use it there. <b>Red</b> is noise others did not hear.</p>
+  <button id="hear">▶ Hear the noisiest phone, then the clean take</button>
+  <div id="lanes"></div> <p><audio id="player" controls></audio></p>
+  <button id="cough">Cough on the phone in use</button> <a id="save" download="clean-take.wav">Save the clean take</a>
+  <p>Press a name to hear it, or a waveform to go there. <b>Red</b> is what the other phones did not hear.</p>
 </main>
 <script type="module" src="app.js"></script>

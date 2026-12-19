@@ -27,18 +27,15 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     status, save = page.locator("#status"), page.locator("#save")
-    pieces = lambda lane: page.locator(f".lane:nth-child({lane}) .wave button")
-    used = lambda: [pieces(lane).evaluate_all("all => all.map(b => b.ariaPressed)") for lane in (2, 3, 4)]
-
-    noise_left = lambda: float(status.inner_text().split(", ")[1].split("%")[0])
-
-    def piece_at(lane, seconds):
-        """The number of the piece of a recording that covers this moment."""
-        spans = pieces(lane).evaluate_all("all => all.map(b => b.title.match(/from ([\\d.]+) to ([\\d.]+)/).slice(1).map(Number))")
-        return next(i for i, (start, end) in enumerate(spans) if start <= seconds < end)
+    noise_left = lambda: float(status.inner_text().split("stands out ")[1].split("%")[0])
+    playing = lambda: page.evaluate("[...document.querySelectorAll('.lane > button')].findIndex(b => b.ariaPressed === 'true')")
+    now = lambda: page.locator("#player").evaluate("player => player.currentTime")
+    COLOURS = {(11, 122, 117): 1, (199, 119, 0): 2, (112, 72, 182): 3, (217, 45, 32): "noise"}
 
     def phone_at(seconds):
-        return next(lane for lane in (2, 3, 4) if used()[lane - 2][piece_at(lane, seconds)] == "true")
+        """Which recording the clean take uses at this moment: 1, 2 or 3, from the colour of its waveform."""
+        pixel = "(c, x) => [...c.getContext('2d').getImageData(x * c.width, 42, 1, 1).data.slice(0, 3)]"
+        return COLOURS[tuple(page.locator(".lane:nth-child(1) canvas").evaluate(pixel, seconds / 19.3))]
 
     def change(press):
         """Press something, then wait until the clean take has been rebuilt."""
@@ -47,27 +44,22 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         page.wait_for_function("old => document.querySelector('#save').href !== old", arg=before, timeout=30000)
 
     page.wait_for_selector("#desk:not([hidden])", timeout=60000)
-    check("the example opens by itself, matched and clean", status.inner_text().startswith("3 recordings matched, ") and noise_left() < 3)
-    automatic = used()
-    change(lambda: pieces(4).first.click(delay=200))  # recording C starts after 0.9 seconds, in the middle of this piece
-    pixel = "(c, x) => [...c.getContext('2d').getImageData(x * c.width, 42, 1, 1).data.slice(0, 3)]"
-    colours = [page.locator(".lane:nth-child(1) canvas").evaluate(pixel, seconds / 19.3) for seconds in (0.5, 1.15)]
-    check("a phone is only used from where it was recording, also when chosen by hand", colours == [[11, 122, 117], [112, 72, 182]])
-    change(page.locator("#undo").click)
-    change(lambda: pieces(2).nth(piece_at(2, 3)).click(delay=200))  # a finger stays down for a moment, while the line moves under it
-    check("pressing a piece uses it", used() != automatic)
-    change(lambda: pieces(4).nth(piece_at(4, 8.2)).click(delay=200))  # an alarm rings beside recording C from 7.5 to 9 seconds
-    check("choosing a ringing phone by hand is reported as noisy", noise_left() > 3)
-    change(page.locator("#undo").click)
-    check("the automatic choice comes back", used() == automatic)
+    check("the example opens by itself, matched and clean", status.inner_text().startswith("3 phones matched. ") and noise_left() < 3)
+    check("the take leaves the phone with the cough", phone_at(1) == 1 and phone_at(2.3) == 3 and phone_at(5) == 1)
+    page.locator("#hear").click()
+    check("hearing the difference starts with the phone that has the cough", playing() == 1)
+    page.wait_for_function("document.querySelector('.lane > button').ariaPressed === 'true'", timeout=15000)
+    page.wait_for_function("() => { const p = document.querySelector('#player'); return !p.paused && p.currentTime > 0 && p.currentTime < 3; }", timeout=15000)
+    check("and then plays the same seconds of the clean take", playing() == 0)
+    page.locator("#player").evaluate("player => player.pause()")
     page.locator(".lane:nth-child(1) .wave").click(position={"x": 400, "y": 20})
-    seconds = page.locator("#player").evaluate("player => player.currentTime")
+    seconds = now()
     check("pressing a waveform moves the player there", 5 < seconds < 15)
     ruined = phone_at(seconds + 0.1)
     change(page.locator("#cough").click)
-    check("after a cough beside the phone in use, another phone is used", phone_at(seconds + 0.1) != ruined and noise_left() < 4)
+    check("after a cough beside the phone in use, another phone is used", phone_at(seconds + 0.1) not in (ruined, "noise") and noise_left() < 4)
     page.locator(".lane:nth-child(3) > button").click()
-    check("pressing a name plays that phone", page.locator(".lane:nth-child(3) > button").get_attribute("aria-pressed") == "true")
+    check("pressing a name plays that phone", playing() == 2)
     with page.expect_download() as download:
         save.click()
     path = pathlib.Path(folder) / "take.wav"
@@ -91,4 +83,4 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     quick.wait_for_selector("#desk:not([hidden])", timeout=15000)
     waiting[0].continue_()
     quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
-    check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 recordings"))
+    check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 phones"))

@@ -44,6 +44,25 @@ test("a loud cough beside two phones at once: they do not confirm each other, so
   assert.ok(choose(compare(lined)).subarray(5 * RATE / HOP, 5.4 * RATE / HOP).every(pick => pick === 2));
 });
 
+/** Phone 2 hears some pitches louder and others quieter than the rest, and that keeps changing, as in a real room with people moving. */
+function covered(phones) {
+  const talk = song.map((v, i) => i % (1.2 * RATE) < 0.9 * RATE ? v : v / 30), { tracks, ...lined } = lineUp(room(talk, undefined, phones));
+  const wobble = new Float32Array(tracks[1].length).map((_, i) => 0.7 * Math.sin(i / RATE * 4)), at = [4 * RATE, 7 * RATE];
+  const moving = tracks[1].map((v, i) => v + wobble[i] * (tracks[1][i - 40] ?? 0));
+  const hidden = tracks[0].map((v, i) => i > at[0] && i < at[1] ? v / 10 : v);
+  const picks = choose(compare({ ...lined, tracks: [hidden, moving, ...tracks.slice(2)] })).subarray(at[0] / HOP, at[1] / HOP);
+  return picks.filter(pick => pick === 0).length / picks.length;
+}
+test("a covered phone, while the others do not agree exactly", () => assert.ok(covered([0, 1, 2]) < 0.1, `used ${covered([0, 1, 2])}`));
+test("a covered phone, with only one other", () => assert.ok(covered([0, 1]) < 0.4, `used ${covered([0, 1])}`));
+
+test("a good phone is not taken for a covered one when two others rustle in a pause", () => {
+  const talk = song.map((v, i) => i > 5 * RATE && i < 7 * RATE ? v / 100 : v), levels = [0.3, 0.08];
+  const picks = choose(compare(lineUp(room(talk, (sound, p) => p < 2 ? disturb(sound, "steady", 5.2, 1.6, levels[p], p + 5) : sound))));
+  const during = picks.subarray(5.4 * RATE / HOP, 6.6 * RATE / HOP);
+  assert.ok(during.every(pick => pick === 2), `used ${new Set(during)}`);
+});
+
 test("changes from one phone to another in the pauses", () => {
   const speech = song.map((v, i) => i % (1.2 * RATE) < 0.9 * RATE ? v : v / 100); // 0.3 s of near silence in every 1.2 s
   const add = (sound, p) => disturb(sound, "rustle", [1.5, 4, 7][p], 1.8, 0.9);
@@ -58,11 +77,14 @@ test("changes from one phone to another in the pauses", () => {
 });
 
 test("the faint echo of a noise is turned down, but talking over it stays", () => {
-  // One band. A noise beside phone 2 in frames 10 to 19 reaches phone 1 at -5 dB, 15 dB quieter. Talking at 5 dB covers it in frame 15.
-  const own = Float32Array.from({ length: 30 }, (_, f) => f === 15 ? 5 : f >= 10 && f < 20 ? -5 : -20);
-  const ruined = own.map((level, f) => f >= 10 && f < 20 ? 10 : level);
-  const added = tone({ levels: [[own], [ruined]], gains: [[0], [0]] }, new Uint8Array(30))[0];
-  assert.ok(added[12] < -7.9 && added[18] < -7.9, "the echo alone is turned down by 8 dB");
-  assert.ok(added[15] > -0.6, `talking loses only ${added[15]} dB`);
-  assert.ok(Math.abs(added[2]) < 0.01 && Math.abs(added[27]) < 0.01, "nothing else changes");
+  // One band. A noise beside phone 2 in frames 100 to 149 reaches phone 1 at -5 dB, 15 dB quieter, and fades by 1.5 dB per frame.
+  // Phone 1 hears talking at 5 dB over it in frames 120 to 129.
+  const fading = f => f < 100 ? -60 : f < 150 ? -5 : -5 - 1.5 * (f - 149);
+  const own = Float32Array.from({ length: 300 }, (_, f) => Math.max(fading(f), f >= 120 && f < 130 ? 5 : -30));
+  const ruined = own.map((level, f) => f >= 100 && f < 150 ? 10 : -30);
+  const added = tone({ levels: [[own], [ruined]], gains: [[0], [0]] }, new Uint8Array(300))[0];
+  assert.ok([105, 115, 140].every(f => added[f] < -12.9), "the echo alone is turned down by 13 dB");
+  assert.ok(added[158] < -12, "also while it fades in the room");
+  assert.ok(added[125] > -0.6, `talking loses only ${added[125]} dB`);
+  assert.ok(Math.abs(added[50]) < 0.01 && Math.abs(added[250]) < 0.01, "nothing else changes");
 });

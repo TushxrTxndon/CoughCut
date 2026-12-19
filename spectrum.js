@@ -3,7 +3,9 @@ const SIZE = 2048, HALF = 1024, WINDOW = new Float64Array(SIZE).map((_, i) => Ma
 // 24 bands from 130 Hz to 8 kHz, each about a fifth wider than the last, as the ear hears pitch
 const EDGES = Array.from({ length: 25 }, (_, i) => Math.max(6 + i, Math.round(6 * 62 ** (i / 24))));
 const BAND = Array.from({ length: SIZE }, (_, i) => EDGES.slice(1, 24).filter(e => e <= Math.min(i, SIZE - i)).length);
-export const SILENT = -60; // decibels: nothing was recorded here. loudness() adds 1e-6, so it goes no lower
+// In decibels: nothing was recorded (loudness() adds 1e-6, so it goes no lower), a level above normal that counts as a noise,
+// and the cost of a moment that one recording did not capture while another one did.
+export const SILENT = -60, NOISY = 5, MISSING = 60;
 export const mean = list => list.reduce((sum, v) => sum + v, 0) / list.length;
 
 const tables = {}; // cosines and sines for each size of transform, worked out once
@@ -46,13 +48,21 @@ export function loudness(samples, hop = HOP) {
   return rows;
 }
 
-/** Join pieces of several recordings. picks[frame] says which one, tones[band][frame] adds decibels. */
-export function splice(tracks, picks, tones) {
+/**
+ * Join pieces of several recordings. picks[frame] says which one, tones[band][frame] adds decibels. Every place in a room
+ * swallows some pitches. So when `take` is given, each pitch gets the average loudness of all phones without a noise at
+ * that moment. The waves themselves still come from the one that was picked: added together, they would blur.
+ */
+export function splice(tracks, picks, tones, { gains, extra } = {}) {
   const out = new Float32Array(tracks[0].length);
-  picks.forEach((pick, frame) => {
-    const curve = tones.map(row => 10 ** (row[frame] / 20));
-    const toned = fft(cut(tracks[pick], frame * HOP, SIZE, SIZE)).map(part => part.map((v, i) => v * curve[BAND[i]]));
-    fft(...toned, true)[0].forEach((v, i) => { out[frame * HOP + i] += v * WINDOW[i] / SIZE; });
+  picks.forEach((pick, f) => {
+    const good = [pick, ...[...tracks.keys()].filter(i => i !== pick && extra?.[i][f] < NOISY)];
+    const spectra = good.map(i => fft(cut(tracks[i], f * HOP, SIZE, SIZE)));
+    const level = good.map(i => tones.map((row, b) => 10 ** ((row[f] + (gains?.[i][b] - gains?.[pick][b] || 0)) / 10)));
+    const power = spectra.map(([re, im], n) => re.map((v, k) => (v * v + im[k] * im[k]) * level[n][BAND[k]]));
+    const scale = power[0].map((p, k) => Math.sqrt(mean(power.map(row => row[k])) * level[0][BAND[k]] / (p + 1e-12)));
+    const blend = fft(...spectra[0].map(part => part.map((v, k) => v * scale[k])), true)[0];
+    blend.forEach((v, i) => { out[f * HOP + i] += v * WINDOW[i] / SIZE; });
   });
   return out;
 }

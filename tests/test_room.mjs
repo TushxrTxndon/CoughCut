@@ -43,6 +43,7 @@ export function record(samples, { dull = 0, volume = 1, start = 0, ppm = 0, hiss
 export const noises = {
   cough: t => Math.exp(-t * 7) + 0.6 * Math.exp(-(((t - 0.3) / 0.06) ** 2)),
   rustle: t => Math.max(0, Math.sin(t * 23) * Math.sin(t * 9 + 1)),
+  steady: () => 1,
   ring: t => (t * 8 % 1 < 0.6 ? Math.sin(t * 5529) + Math.sin(t * 8294) : 0) * 0.7,
 };
 
