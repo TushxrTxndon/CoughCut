@@ -1,0 +1,41 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  code:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+  lines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The organisers' own counter. It fails above 300 lines.
+      - run: curl -sSfo "$RUNNER_TEMP/sprint_count.py" https://codeolympics.com/winter-2026/sprint_count.py
+      - run: python3 "$RUNNER_TEMP/sprint_count.py" .
+  page:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: chrome }
+          - { os: ubuntu-latest, browser: firefox }
+          - { os: macos-latest, browser: webkit } # the engine of Safari; its Windows build has no Web Audio
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install playwright
+      - run: playwright install --with-deps ${{ matrix.browser }}
+      - run: python tests/browser_test.py ${{ matrix.browser }}
