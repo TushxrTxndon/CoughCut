@@ -49,11 +49,14 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.wait_for_selector("#desk:not([hidden])", timeout=60000)
     check("the example opens by itself, matched and clean", status.inner_text().startswith("3 recordings matched, ") and noise_left() < 3)
     automatic = used()
-    check("a phone that had not started yet cannot be chosen", pieces(4).first.is_disabled())
-    free = page.locator(".lane:nth-child(2) .wave button[aria-pressed=false]:enabled").first
-    change(lambda: free.click(delay=200))  # a finger stays down for a moment, while the line moves under it
+    change(lambda: pieces(4).first.click(delay=200))  # recording C starts after 0.9 seconds, in the middle of this piece
+    pixel = "(c, x) => [...c.getContext('2d').getImageData(x * c.width, 42, 1, 1).data.slice(0, 3)]"
+    colours = [page.locator(".lane:nth-child(1) canvas").evaluate(pixel, seconds / 19.3) for seconds in (0.5, 1.15)]
+    check("a phone is only used from where it was recording, also when chosen by hand", colours == [[11, 122, 117], [112, 72, 182]])
+    change(page.locator("#undo").click)
+    change(lambda: pieces(2).nth(piece_at(2, 3)).click(delay=200))  # a finger stays down for a moment, while the line moves under it
     check("pressing a piece uses it", used() != automatic)
-    change(lambda: pieces(3).nth(piece_at(3, 7.8)).click(delay=200))  # an alarm rings beside recording B from 7.1 to 8.6 seconds
+    change(lambda: pieces(4).nth(piece_at(4, 8.2)).click(delay=200))  # an alarm rings beside recording C from 7.5 to 9 seconds
     check("choosing a ringing phone by hand is reported as noisy", noise_left() > 3)
     change(page.locator("#undo").click)
     check("the automatic choice comes back", used() == automatic)
@@ -70,7 +73,7 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     path = pathlib.Path(folder) / "take.wav"
     download.value.save_as(path)
     with wave.open(str(path)) as sound:
-        check("the saved file is a 22 second WAV", sound.getframerate() == 44100 and 21 < sound.getnframes() / 44100 < 23)
+        check("the saved file is a 19 second WAV", sound.getframerate() == 44100 and 18.5 < sound.getnframes() / 44100 < 20)
     demo = ROOT / "demo" / "phone-A.m4a"
     for name, files, message in [
         ("one file is not enough", [demo], "Choose 2 to 5"),
