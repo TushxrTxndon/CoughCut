@@ -54,3 +54,14 @@ export function disturb(samples, kind, at, length, level, seed = 5) {
   }
   return samples;
 }
+
+// Three phones in that room: how each one differs from the others.
+export const places = [
+  { volume: 0.5, seed: 21 },
+  { volume: 0.3, dull: 0.4, start: 1.37, ppm: 40, seed: 22 },
+  { volume: 0.4, dull: 0.2, start: 0.61, ppm: -30, seed: 23 },
+];
+
+/** Record the song on some of those phones. change(sound, phone) is what happens next to each one. */
+export const room = (song, change = sound => sound, phones = [0, 1, 2]) => phones.map(p =>
+  ({ name: `phone ${p + 1}`, samples: record(change(echo(song, 40 + p), p), places[p]) }));

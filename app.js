@@ -1,3 +1,4 @@
+import { MISSING } from "./repair.js";
 import { HOP, RATE } from "./spectrum.js";
 import { loudest, toWav } from "./wav.js";
 
@@ -47,8 +48,8 @@ worker.onmessage = ({ data }) => {
   listen(0);
 };
 
-const element = (tag, text = "", className = "") =>
-  Object.assign(document.createElement(tag), { textContent: text, className });
+const element = (tag, textContent = "", className = "") =>
+  Object.assign(document.createElement(tag), { textContent, className });
 
 function phoneLane(samples, phone) {
   const row = lane(phone + 1, names[phone], samples, f => take.extra[phone][f] > NOISY ? "noise" : phone);
@@ -72,19 +73,19 @@ function lane(index, name, samples, colourAt) {
     pen.fillRect(x, 42 - size, 1, 1 + 2 * size);
   });
   wave.append(canvas);
-  row.append(element("button", name), wave);
-  row.firstChild.onclick = () => listen(index);
+  row.append(Object.assign(element("button", name), { onclick: () => listen(index) }), wave);
   return row;
 }
 
-/** An invisible button over part of a waveform. Pressing it uses that recording there. */
+/** An invisible button over part of a waveform. Pressing it uses that recording there, wherever it was recording. */
 function pieceButton({ from, to }, phone) {
   const button = element("button"), percent = f => `${f / take.picks.length * 100}%`;
-  const time = f => (f * HOP / RATE).toFixed(1);
+  const time = f => (f * HOP / RATE).toFixed(1), usable = f => f >= from && f < to && take.extra[phone][f] < MISSING;
   Object.assign(button.style, { left: percent(from), width: percent(to - from) });
   button.title = `Use ${names[phone]} from ${time(from)} to ${time(to)} seconds`;
   button.ariaPressed = take.picks[from] === phone;
-  button.onclick = () => worker.postMessage({ picks: take.picks.map((pick, f) => f >= from && f < to ? phone : pick) });
+  button.disabled = !take.picks.some((_, f) => usable(f));
+  button.onclick = () => worker.postMessage({ picks: take.picks.map((pick, f) => usable(f) ? phone : pick) });
   return button;
 }
 

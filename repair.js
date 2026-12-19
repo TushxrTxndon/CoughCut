@@ -1,12 +1,14 @@
 import { loudness, SILENT } from "./spectrum.js";
 import { median } from "./align.js";
 
-const MISSING = 60; // cost of a moment that a recording did not capture at all
+export const MISSING = 60; // cost of a moment that a recording did not capture at all
+const AGREE = 4; // decibels within which two recordings confirm each other
 const CHANGE = 25; // cost of changing to another recording, so that it only happens for a good reason
 
 /**
- * Noise only ever adds sound. So once every recording has the same tone, whatever one of them has on top of the
- * quietest one is noise. extra[recording][frame] is that amount in decibels; gains[recording][band] evens out the tone.
+ * Noise adds sound. So once every recording has the same tone, the quietest level is the normal one, and anything above it
+ * is noise. But a covered microphone is quiet too, so the normal level is the quietest one that another recording confirms.
+ * extra[recording][frame] is the distance from normal in decibels. gains[recording][band] evens out the tone.
  */
 export function compare({ tracks, base, ...lined }) {
   const levels = tracks.map(loudness), frames = [...levels[0][0].keys()];
@@ -17,14 +19,14 @@ export function compare({ tracks, base, ...lined }) {
     const loud = frames.filter(f => total[base][f] >= middle && !missing[i][f] && !missing[base][f]);
     return rows.map((row, band) => median(loud.map(f => levels[base][band][f] - row[f])));
   });
-  const extra = levels.map(() => new Float32Array(frames.length));
+  const extra = missing.map(row => Float32Array.from(row, gone => gone ? MISSING : 0));
   for (const f of frames) {
     const present = tracks.map((_, i) => i).filter(i => !missing[i][f]);
     for (let band = 0; band < gains[0].length; band++) {
-      const even = present.map(i => levels[i][band][f] + gains[i][band]), quietest = Math.min(...even);
-      present.forEach((i, k) => { extra[i][f] += Math.min(30, even[k] - quietest) / gains[0].length; });
+      const even = present.map(i => levels[i][band][f] + gains[i][band]), sorted = even.toSorted((a, b) => a - b);
+      const normal = sorted.find((level, k) => sorted[k + 1] - level < AGREE) ?? sorted[0];
+      present.forEach((i, k) => { extra[i][f] += Math.min(30, Math.abs(even[k] - normal)) / gains[0].length; });
     }
-    extra.forEach((row, i) => { if (missing[i][f]) row[f] = MISSING; });
   }
   return { tracks, base, ...lined, gains, extra };
 }

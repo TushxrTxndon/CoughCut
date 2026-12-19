@@ -1,9 +1,8 @@
 import { fft, loudness, HOP, RATE } from "./spectrum.js";
 
-const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs of phone recordings)
+const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs, real and simulated)
 const REACH = 2200; // samples to search around the rough match, about 50 ms
 const SPAN = 2 ** 17; // samples compared at once when refining, about 3 seconds
-const LONG = 20 * RATE; // clocks drift apart too slowly to measure in less than this
 
 export const median = list => Float64Array.from(list).sort()[list.length >> 1];
 
@@ -58,9 +57,8 @@ function fineMatch(a, b, rough) {
     for (let shift = -REACH; shift <= REACH; shift++) if (match(shift) > match(best)) best = shift;
     points.push([at + span / 2, rough + best]);
   }
-  const later = p => points.filter(q => q[0] > p[0] + 4 * RATE);
-  const slopes = points.flatMap(p => later(p).map(q => (q[1] - p[1]) / (q[0] - p[0])));
-  const drift = room > LONG ? median(slopes) : 0;
+  const slopes = points.flatMap((p, i) => points.slice(i + 2).map(q => (q[1] - p[1]) / (q[0] - p[0])));
+  const drift = room > 20 * RATE ? median(slopes) : 0; // clocks drift too slowly to measure it in a short recording
   return { offset: median(points.map(([x, y]) => y - drift * x)), drift };
 }
 

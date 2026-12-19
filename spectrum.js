@@ -10,7 +10,7 @@ const tables = {}; // cosines and sines for each size of transform, worked out o
 export function fft(re, im, inverse = false) {
   const n = re.length, wave = f => Float64Array.from({ length: n / 2 }, (_, k) => f(2 * Math.PI * k / n));
   const [cos, sin] = tables[n] ??= [wave(Math.cos), wave(Math.sin)];
-  let from = [Float64Array.from(re), Float64Array.from(im)], to = [new Float64Array(n), new Float64Array(n)];
+  let from = [new Float64Array(re), new Float64Array(im)], to = [new Float64Array(n), new Float64Array(n)];
   for (let step = 1; step < n; step *= 2) {
     const [xr, xi] = from, [yr, yi] = to;
     for (let i = 0; i < n / 2; i++) {
