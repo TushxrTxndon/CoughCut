@@ -1,27 +1,39 @@
 # CoughCut
 
-**Every phone ruined a different moment. Keep the best of each.**
+**One cough can change what a sentence means.**
+
+| | "... robots will **?** be able to provide the same level of care as a human nurse or doctor" |
+|---|---|
+| Phone A, with a cough | 🔴 "now" 14 times, "enable" 9 times, "not" 9 times, "never" 4 times |
+| CoughCut's clean take | 🟢 "never" **36 times out of 36** |
+
+That is what three speech recognisers hear in the example, each with 12 settings ([check it](tests/test_never.py)). What was said is "never".
+
+**[▶ Try it in your browser](https://tushxrtxndon.github.io/CoughCut/)**
 
 ![Three recordings with their noise in red, and a clean take that steps around all of it](docs/coughcut.png)
 
-Two or more people record the same speech, lesson or show. One recording has a cough in it, another a ringing phone,
-a third someone rustling a bag. CoughCut lines the recordings up and, at every moment, uses the one that was not disturbed.
+Several people record the same speech, lesson or show. One recording has a cough in it, another a ringing phone, a third someone
+rustling a bag. CoughCut lines the recordings up and, at every moment, uses the one that was not disturbed. Your recordings stay on
+your computer.
 
-**One cough can turn a sentence around.** In the example, speech recognition hears on phone A: "robots will **now** be able to provide
-the same level of care as a human nurse or doctor". A cough hid the real word. In the clean take it hears "robots will **never** be able to".
+Code Olympics Winter 2026, **Sprint** lane. 300 of 300 lines hold all of this, without a library:
 
-**On 43 real meetings,** with a noise beside one of three devices every 2.4 seconds, speech recognition hears 39.7% of the words
-spoken during a noise, instead of 30.7% on the device beside it. Without any noise it would hear 53.4%. ([How this was measured](#how-well-it-works))
-
-**[Try it in your browser](https://tushxrtxndon.github.io/CoughCut/)**. It opens with an example, and your own recordings
-stay on your computer. Code Olympics Winter 2026, **Sprint** lane: 300 of 300 lines, no libraries.
+| Part | How |
+|---|---|
+| Fourier transform | Written out in 16 lines |
+| Lining up recordings that start at different times | Fingerprints in 24 bands, then phase correlation to a fraction of a millisecond |
+| Clocks that run at different speeds | Measured from the recordings themselves |
+| Choosing the best phone at each moment | Dynamic programming: the cheapest of all possible routes |
+| Turning down the echo of a noise | Learned from the phone that the noise ruined |
+| The page | Waveforms, choosing by hand, a real cough to test it with, and saving |
 
 ## Judge it in two minutes
 
 1. **Hear the problem.** Press the name `Example A` and play. At 2 seconds a cough lands on the word "never". In `Example B`, a sneeze
    hides "human nurse" at 4 seconds. In `Example C`, an alarm rings from 7 to 9.
 2. **Hear the repair.** Press `Clean take` and play it from the start. The noises are gone and every word is there.
-3. **Ruin it yourself.** Press the waveform of the clean take to choose a moment, then press **Cough on the phone in use**. A cough lands
+3. **Ruin it yourself.** Press the waveform of the clean take to choose a moment, then press **Cough on the phone in use**. A real cough lands
    on that phone, and the others hear it 30 times fainter. In about a second the take moves to another phone there. Cough again in the
    same place and the third one takes over.
 4. **Try your own.** Record ten seconds of talking on two phones, cough next to one of them, and open both files.
@@ -60,6 +72,9 @@ one, and anything above it is noise. A covered microphone is quiet too, so with 
 the quietest one that another recording confirms to within 4 dB. Louder than nearly all the talking that does not count:
 two phones with a cough each would confirm each other.
 
+The clearest phone is the one with the quietest pauses, because it is close and picks up less hiss and echo. The others count as up to
+1 dB noisier. So CoughCut stays on the clearest phone and comes back to it, unless there is a real noise.
+
 **3. Choose** ([repair.js](repair.js)). Let `noise(i, t)` be how far recording `i` is from normal in frame `t`. The best way to reach
 recording `i` at frame `t` is either to stay on it, or to change to it from whichever recording was cheapest so far:
 
@@ -79,42 +94,18 @@ Taking off more sounded cleaner to the listening model, but speech recognition t
 **5. Join** ([spectrum.js](spectrum.js)). The chosen pieces are evened out in tone and overlapped, so one fades into the next.
 
 The heavy work runs in a worker ([worker.js](worker.js)), so the page stays responsive. The 19-second example opens in about
-2 seconds on a laptop.
+1.5 seconds on a laptop.
 
 ## How well it works
 
-**Words that survive.** The [NOTSOFAR-1](https://huggingface.co/datasets/microsoft/NOTSOFAR) meetings are real conversations, recorded
-by several devices on the table and written down by people. The test takes 40 seconds from each of 43 meetings and three separate
-devices. Every 2.4 seconds it adds a real cough, sneeze, knock, clap, alarm or burst of typing next to one of them, 15 dB quieter
-at the others. Then speech recognition writes down what it hears. Microsoft's DNSMOS
-model predicts how listeners would rate the sound, from 1 to 5. These meetings also helped to choose the settings of CoughCut.
-
-| Sound | Words heard during a noise | Words wrong in the whole recording | Background | Overall sound |
-|---|---:|---:|---:|---:|
-| The device beside the noise | 30.7% | 59.3% | 1.64 | 1.40 |
-| Average of all three | 33.6% | 63.4% | 1.30 | 1.19 |
-| Leaving out the loud ones | 37.7% | 59.5% | 1.58 | 1.33 |
-| **CoughCut** | **39.7%** | 61.1% | **2.16** | **1.75** |
-| That device, without the noise | 53.4% | 48.3% | 2.68 | 2.08 |
-
-During a noise, CoughCut was better than the device beside it in 35 meetings and worse in 7. The average gain per meeting is 9.1
-points (95% range 6.3 to 12.1). It brings back 40% of the recognition accuracy that the noise took away.
-
-"Leaving out the loud ones" is the idea of [an earlier paper](https://arxiv.org/abs/2408.17434), rebuilt for this test. It saves about as many
-words, and CoughCut sounds cleaner. Over the whole recording, the first row shows the best of the three devices, which is only known
-afterwards. CoughCut gets close to it without knowing which one that is.
-
-**Music.** Real recordings of three concerts, made by people in the audience, with noise added to one phone at a time. The table
-shows how much further the music stands above the noise than in the **best single phone**.
-
-| Recordings | Noise reaching the other phones | Improvement |
+| Real recordings | Lined up | What CoughCut does |
 |---|---|---|
-| 3 | None | 33 to 38 dB |
-| 2 | None | 11 to 25 dB |
-| 3 | 14 dB quieter | 5 to 13 dB |
-| 3 | 6 dB quieter | 1 to 2 dB |
+| 43 meetings, with noises added | 43 of 43 | During a noise, speech recognition hears 42.1% of the words, instead of 30.6% on the phone beside it |
+| 30 pieces of dinner parties, nothing added | 30 of 30 | A cleaner background, 1.63 of 5 against 1.53 for one device and 1.36 for the average, with as many words heard |
+| 3 concerts, with noises added | All | Cleaner than the best phone in 11 of 12 cases, by up to 38 dB |
 
-Simply averaging the recordings was worse than the best single phone in 9 of these 12 measurements.
+The background score is what Microsoft's DNSMOS model expects listeners to say. The dinners come from a dataset half that was never used
+to choose settings. **[All results, what each step adds, and what did not work](docs/RESULTS.md)**.
 
 ## Every claim and its check
 
@@ -122,9 +113,12 @@ Simply averaging the recordings was worse than the best single phone in 9 of the
 |---|---|---|
 | Recordings of the same moment are matched | 43 of 43 meetings, usually within 3.6 ms, at most 25 ms | [test_meetings.mjs](tests/test_meetings.mjs) |
 | Recordings of something else are refused | 129 of 129 pairs | [test_meetings.mjs](tests/test_meetings.mjs) |
-| The noise is left out | 1.9% of it is kept | [test_meetings.mjs](tests/test_meetings.mjs) |
-| Words hidden by a noise come back | 39.7% heard instead of 30.7%, where 53.4% was possible | [test_words.py](tests/test_words.py) |
-| Music is cleaner than on the best phone | 1 to 38 dB | [test_benchmark.mjs](tests/test_benchmark.mjs) |
+| It also works at dinner parties it was never tuned on | 30 of 30 pieces of dinner parties, usually within 6.6 ms | [test_dinners.mjs](tests/test_dinners.mjs) |
+| The noise is left out | 4.0% of it is kept | [test_meetings.mjs](tests/test_meetings.mjs) |
+| The cough no longer changes the sentence | "never" 36 of 36 times, instead of 4 | [test_never.py](tests/test_never.py) |
+| The tests notice when a rule is broken | 14 of 14 bugs, put in on purpose, are caught | [test_bugs.mjs](tests/test_bugs.mjs) |
+| Words hidden by a noise come back | 42.1% heard instead of 30.6%, where 53.1% was possible | [test_words.py](tests/test_words.py) |
+| Music is cleaner than on the best phone | In 11 of 12 cases, by up to 38 dB | [test_benchmark.mjs](tests/test_benchmark.mjs) |
 | No other route is cheaper | Compared with all 6561 routes, 50 times | [faults.test.mjs](tests/faults.test.mjs) |
 | Broken phones are avoided: covered, clipping, stopped | Under 5% is used | [faults.test.mjs](tests/faults.test.mjs) |
 | The order of the files does not matter | All six orders agree | [faults.test.mjs](tests/faults.test.mjs) |
@@ -132,19 +126,19 @@ Simply averaging the recordings was worse than the best single phone in 9 of the
 | The page works, also after a cough, a wrong file and a bad one | 13 checks in Chrome, Firefox and WebKit | [browser_test.py](tests/browser_test.py) |
 | It fits in 300 lines | Counted by the organisers' script | [test.yml](.github/workflows/test.yml) |
 
-The tests in Node.js, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
+The tests in Node.js, the bugs on purpose, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
 
 ### Where the 300 lines went
 
 | File | Lines | Job |
 |---|---:|---|
-| [align.js](align.js) | 64 | Find out when each recording started, or refuse it |
-| [repair.js](repair.js) | 49 | Find the noise, choose the cheapest route around it, and turn down its echo |
+| [align.js](align.js) | 65 | Find out when each recording started, or refuse it |
+| [repair.js](repair.js) | 51 | Find the noise, choose the cheapest route around it, and turn down its echo |
 | [spectrum.js](spectrum.js) | 45 | The Fourier transform, loudness, and joining the pieces |
-| [worker.js](worker.js) | 15 | Run those three, and cough on request |
-| [app.js](app.js) | 83 | The page: files, waveforms, choosing by hand, playing |
+| [worker.js](worker.js) | 14 | Run those three, and cough on request |
+| [app.js](app.js) | 82 | The page: files, waveforms, choosing by hand, playing |
 | [wav.js](wav.js) | 11 | Write the sound file |
-| [index.html](index.html), [style.css](style.css) | 33 | What you see |
+| [index.html](index.html), [style.css](style.css) | 32 | What you see |
 
 ## Run it yourself
 
@@ -162,6 +156,9 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 | The page itself | `python tests/browser_test.py` | Chrome, `pip install playwright` |
 | Meetings | `node tests/test_meetings.mjs` | ffmpeg, internet, 3 GB of temporary space, about 5 minutes |
 | Words in those meetings | `python tests/test_words.py` | the line above, `pip install faster-whisper numpy scipy` |
+| Dinner parties | `node tests/test_dinners.mjs`, then `python tests/test_words.py dinners` | the same |
+| "Now" or "never" | `python tests/test_never.py` | the same |
+| Bugs on purpose | `node tests/test_bugs.mjs` | Node.js, about 1 minute |
 | Concerts | `node tests/test_benchmark.mjs` | ffmpeg, internet |
 
 ## Good to know
@@ -176,9 +173,11 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
   sc_panacast_0 and sc_rockfall_2). It was cut, evened out in volume, and given noises that reach the other devices 36 dB quieter.
   They come from [Freesound](https://freesound.org) and are in the public domain (CC0): coughs by Sempoo (123896) and sagetyrtle (63679),
   sneezes by sagetyrtle (54505) and domrodrig (119102), an alarm clock by hookhead (13613) and a knock by payattention (81001).
+- The cough of the button is also by Sempoo (123896).
 - The meeting test downloads NOTSOFAR-1 and noises from [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC). The concert clips
   belong to the authors of [Audio Enhancement from Multiple Crowdsourced Recordings](https://arxiv.org/abs/2408.17434) (Aziz, Adi and
-  Peleg, 2024) and are downloaded from their page. The listening scores come from Microsoft's
+  Peleg, 2024) and are downloaded from their page. The dinner parties are
+  [DiPCo](https://huggingface.co/datasets/huckiyang/DiPCo) by Amazon (CDLA-Permissive 1.0). The listening scores come from Microsoft's
   [DNSMOS](https://github.com/microsoft/DNS-Challenge/tree/master/DNSMOS). None of these are in this repository.
 - The code has the [MIT licence](LICENSE).
 - Written with AI help: Claude wrote the code and tests, and Astra suggested the idea and reviewed the plan and the result.
