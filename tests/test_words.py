@@ -1,5 +1,5 @@
 """Counts the spoken words that survive, with speech recognition, and predicts how people would rate the sound.
-Run tests/test_meetings.mjs first. Needs: pip install faster-whisper numpy scipy. Run: python tests/test_words.py      It takes about 8 minutes."""
+Run tests/test_meetings.mjs first. Needs: pip install faster-whisper numpy scipy. Run: python tests/test_words.py      It takes about 12 minutes."""
 import json, os, pathlib, re, tempfile, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np

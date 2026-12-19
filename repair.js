@@ -9,12 +9,12 @@ const NEAR = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]; // frames around a moment, 
 /**
  * Noise adds sound. So once every recording has the same tone, the quietest level is the normal one, and anything above it
  * is noise. But a covered microphone is quiet too, so the normal level is the quietest one that another recording confirms.
- * Far above the usual loudness that does not count: two phones with a cough each would confirm each other.
+ * Louder than nearly all the talking that does not count: two phones with a cough each would confirm each other.
  * extra[recording][frame] is the distance from normal in decibels. gains[recording][band] evens out the tone.
  * calm[frame] is the normal loudness, without the noise. Sounds 15 decibels below the middle are too quiet to matter.
  */
 export function compare({ tracks, base, ...lined }) {
-  const levels = tracks.map(track => loudness(track)), usual = levels[base].map(row => median(row));
+  const levels = tracks.map(t => loudness(t)), strong = levels[base].map(row => row.toSorted()[row.length * 0.9 | 0]);
   const frames = [...levels[0][0].keys()], total = levels.map(rows => frames.map(f => mean(rows.map(row => row[f]))));
   const calm = new Float32Array(frames.length), middle = median(total[base]);
   const heard = frames.map(f => Math.max(...total.map(row => row[f])) > middle - 15); // by at least one phone
@@ -27,7 +27,7 @@ export function compare({ tracks, base, ...lined }) {
     const present = tracks.map((_, i) => i).filter(i => !extra[i][f]);
     for (let band = 0; band < gains[0].length; band++) {
       const even = Float32Array.from(present, i => Math.max(levels[i][band][f] + gains[i][band], middle - 15));
-      const sorted = even.toSorted(), sure = (level, k) => sorted[k + 1] - level < AGREE && level < usual[band] + 20;
+      const sorted = even.toSorted(), sure = (level, k) => sorted[k + 1] - level < AGREE && level < strong[band] + 6;
       const normal = sorted.find(sure) ?? sorted[0];
       calm[f] += normal / gains[0].length;
       present.forEach((i, k) => { extra[i][f] += Math.min(30, Math.abs(even[k] - normal)) / gains[0].length; });
