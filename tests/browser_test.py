@@ -19,7 +19,8 @@ def check(name, passed):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
-    page = tools.chromium.launch(channel="chrome").new_page()
+    chrome = tools.chromium.launch(channel="chrome")
+    page = chrome.new_page()
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
@@ -33,9 +34,8 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         press()
         page.wait_for_function("old => document.querySelector('#save').href !== old", arg=before, timeout=30000)
 
-    page.click("#demo")
     page.wait_for_selector("#desk:not([hidden])", timeout=60000)
-    check("the example is matched and clean", status.inner_text().startswith("3 recordings matched, 0."))
+    check("the example opens by itself, matched and clean", status.inner_text().startswith("3 recordings matched, 0."))
     automatic = used()
     check("a phone that had not started yet cannot be chosen", pieces(4).first.is_disabled())
     free = page.locator(".lane:nth-child(2) .wave button[aria-pressed=false]:enabled").first
@@ -64,6 +64,15 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         page.wait_for_function("text => document.querySelector('#status').textContent.includes(text)", arg=message, timeout=15000)
         check(name, True)
     check("no errors on the page", not problems)
+    quick = chrome.new_page()  # someone opens their own files before the example has arrived
+    waiting = []
+    quick.route("**/phone-C.m4a", lambda route: waiting.append(route))
+    quick.goto(f"http://127.0.0.1:{server.server_port}/")
+    quick.set_input_files("#files", [demo, ROOT / "demo" / "phone-B.m4a"])
+    quick.wait_for_selector("#desk:not([hidden])", timeout=15000)
+    waiting[0].continue_()
+    quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
+    check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 recordings"))
     if len(sys.argv) > 1:  # python tests/browser_test.py picture.png
         page.set_viewport_size({"width": 1180, "height": 760})
         page.screenshot(path=sys.argv[1])

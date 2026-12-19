@@ -20,7 +20,7 @@ function shareOfBadFrames(troubles, { leak = 0, phones = [0, 1, 2] } = {}) {
     if (loud.some(Boolean)) disturbed++;
     if (loud[pick] && power(noise[pick], f) > 2 * Math.min(...noise.map(sound => power(sound, f)))) bad++;
   });
-  assert.ok(disturbed > 100, "the test itself must disturb something");
+  assert.ok(disturbed * HOP > RATE, "the test itself must disturb something");
   return bad / disturbed;
 }
 const apart = [["cough", 2, 0.8, 0], ["ring", 4, 1.5, 1], ["rustle", 6.5, 1.5, 2], ["cough", 9, 0.8, 0]];

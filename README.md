@@ -7,7 +7,7 @@
 Two or more people record the same speech, lesson or show. One recording has a cough in it, another a ringing phone,
 a third someone rustling a bag. CoughCut lines the recordings up and, at every moment, uses the one that was not disturbed.
 
-**[Try it in your browser](https://tushxrtxndon.github.io/coughcut/)** and press "Try the example".
+**[Try it in your browser](https://tushxrtxndon.github.io/coughcut/)**. It opens with an example.
 Your recordings stay on your computer.
 
 Code Olympics Winter 2026, **Sprint** lane: 300 of 300 lines, no libraries.
@@ -66,13 +66,14 @@ recording `i` at frame `t` is either to stay on it, or to change to it from whic
 cost(i, t) = noise(i, t) + min( cost(i, t-1),  change(t) + min over all j of cost(j, t-1) )
 ```
 
-`change(t)` is 25 at the usual loudness and less when it is quiet, so recordings are joined in the pauses, as a film editor would.
+`change(t)` is 12 at the usual loudness and less when it is quiet, so recordings are joined in the pauses, as a film editor would.
 It is the same for every pair of recordings, so the inner minimum is worked out once per frame. N recordings of T frames take
 N x T steps instead of N x N x T, and the result is the cheapest of all possible routes, not a guess made frame by frame.
 
 **4. Join** ([spectrum.js](spectrum.js)). The chosen pieces are evened out in tone and overlapped, so one fades into the next.
 
-The heavy work runs in a worker, so the page stays responsive. The 22-second example takes about 5 seconds on a laptop.
+The heavy work runs in a worker, so the page stays responsive. The 22-second example opens in about
+1.5 seconds on a laptop, or 4.5 when it runs on battery.
 
 ## How well it works
 
@@ -81,10 +82,10 @@ noise to one phone at a time. The table shows how much further the music stands 
 
 | Recordings | Noise reaching the other phones | Improvement |
 |---|---|---|
-| 3 | None | 37 to 38 dB |
-| 2 | None | 12 to 26 dB |
+| 3 | None | 33 to 38 dB |
+| 2 | None | 11 to 26 dB |
 | 3 | 14 dB quieter | 3 to 9 dB |
-| 3 | 6 dB quieter | 0 to 3 dB |
+| 3 | 6 dB quieter | 1 to 3 dB |
 
 Simply averaging the recordings was worse than the best single phone in 9 of these 12 measurements.
 

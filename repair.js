@@ -3,7 +3,7 @@ import { median } from "./align.js";
 
 export const MISSING = 60; // cost of a moment that a recording did not capture at all
 const AGREE = 4; // decibels within which two recordings confirm each other
-const CHANGE = 25; // cost of changing to another recording at the usual loudness
+const CHANGE = 12; // cost of changing to another recording at the usual loudness
 
 /**
  * Noise adds sound. So once every recording has the same tone, the quietest level is the normal one, and anything above it
@@ -12,10 +12,9 @@ const CHANGE = 25; // cost of changing to another recording at the usual loudnes
  * calm[frame] is the normal loudness, without the noise.
  */
 export function compare({ tracks, base, ...lined }) {
-  const levels = tracks.map(loudness), frames = [...levels[0][0].keys()];
+  const levels = tracks.map(track => loudness(track)), frames = [...levels[0][0].keys()];
   const total = levels.map(rows => frames.map(f => rows.reduce((sum, row) => sum + row[f], 0) / rows.length));
-  const missing = total.map(row => row.map(level => level < SILENT + 1));
-  const middle = median(total[base]);
+  const missing = total.map(row => row.map(level => level < SILENT + 1)), middle = median(total[base]);
   const gains = levels.map((rows, i) => {
     const loud = frames.filter(f => total[base][f] >= middle && !missing[i][f] && !missing[base][f]);
     return rows.map((row, band) => median(loud.map(f => levels[base][band][f] - row[f])));

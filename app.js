@@ -3,7 +3,7 @@ import { HOP, RATE } from "./spectrum.js";
 import { loudest, toWav } from "./wav.js";
 
 const $ = id => document.getElementById(id), player = $("player"), worker = new Worker("worker.js", { type: "module" });
-const PIECE = 256; // frames in the longest piece that one press replaces, about 3 seconds
+const PIECE = 128; // frames in the longest piece that one press replaces, about 3 seconds
 const NOISY = 5; // decibels from normal that are shown as noise
 let take, automatic, pieces, sounds;
 
@@ -65,8 +65,7 @@ function lane(index, name, samples, phoneAt) {
   const peaks = Array.from({ length: width }, (_, x) => loudest(samples.subarray(x * step, (x + 1) * step)));
   const top = Math.max(...peaks);
   peaks.forEach((peak, x) => {
-    const size = 42 * peak / top;
-    const f = Math.floor(x * step / HOP), phone = phoneAt(f);
+    const size = 42 * peak / top, f = Math.floor(x * step / HOP), phone = phoneAt(f);
     pen.fillStyle = colours.getPropertyValue(`--p${take.extra[phone][f] > NOISY ? "noise" : phone}`);
     pen.fillRect(x, 42 - size, 1, 1 + 2 * size);
   });
@@ -96,8 +95,9 @@ function listen(choice) {
   [...$("lanes").children].forEach((row, i) => { row.firstChild.ariaPressed = i === choice; });
 }
 
-const example = async letter => new File([await (await fetch(`demo/phone-${letter}.m4a`)).blob()], `Phone ${letter}`);
-$("demo").onclick = async () => open(await Promise.all(["A", "B", "C"].map(example)));
+const example = async letter => new File([await (await fetch(`demo/phone-${letter}.m4a`)).blob()], `Example ${letter}`);
 $("files").onchange = event => open([...event.target.files]);
 $("undo").onclick = () => worker.postMessage({ picks: automatic });
 player.ontimeupdate = () => $("desk").style.setProperty("--at", player.currentTime / player.duration || 0);
+const examples = await Promise.all(["A", "B", "C"].map(example));
+if (!$("files").files.length) open(examples); // unless someone was faster

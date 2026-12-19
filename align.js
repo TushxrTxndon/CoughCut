@@ -1,7 +1,8 @@
-import { fft, loudness, HOP, RATE } from "./spectrum.js";
+import { cut, fft, loudness, HOP, RATE } from "./spectrum.js";
 
 const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs, real and simulated)
-const REACH = 2200; // samples to search around the rough match, about 50 ms
+const THIN = 4, LOW = RATE / THIN; // refining uses only sounds below 4 kHz, so a quarter of the samples is enough
+const REACH = 550; // thinned samples to search around the rough match, about 50 ms
 const SPAN = 2 ** 17; // samples compared at once when refining, about 3 seconds
 
 export const median = list => Float64Array.from(list).sort()[list.length >> 1];
@@ -9,11 +10,11 @@ export const median = list => Float64Array.from(list).sort()[list.length >> 1];
 /** How well b matches a at every shift, added up over channels. `timing` ignores loudness and compares phase alone. */
 function correlate(a, b, timing) {
   const n = 2 ** Math.ceil(Math.log2(a[0].length + b[0].length)), re = new Float64Array(n), im = new Float64Array(n);
-  const spectrum = row => fft(Float64Array.from({ length: n }, (_, i) => row[i] ?? 0), new Float64Array(n));
+  const spectrum = row => fft(new Float64Array(n).map((_, i) => row[i] ?? 0));
   a.forEach((row, channel) => {
     const [ar, ai] = spectrum(row), [br, bi] = spectrum(b[channel]);
     for (let i = 0; i < n; i++) {
-      const r = br[i] * ar[i] + bi[i] * ai[i], m = bi[i] * ar[i] - br[i] * ai[i], hz = Math.min(i, n - i) * RATE / n;
+      const r = br[i] * ar[i] + bi[i] * ai[i], m = bi[i] * ar[i] - br[i] * ai[i], hz = Math.min(i, n - i) * LOW / n;
       const weight = !timing ? 1 : hz > 100 && hz < 4000 ? 1 / (Math.hypot(r, m) + 1e-9) : 0;
       re[i] += r * weight; im[i] += m * weight;
     }
@@ -27,7 +28,7 @@ function correlate(a, b, timing) {
  * The amount is left out on purpose: one loud bang, or a silent start, would drown out everything else.
  */
 export function fingerprint(samples) {
-  return loudness(samples).map(row => row.map((level, i) => {
+  return loudness(samples, HOP / 2).map(row => row.map((level, i) => {
     const near = row.subarray(Math.max(0, i - 20), i + 21);
     return Math.sign(level - near.reduce((sum, v) => sum + v, 0) / near.length);
   }));
@@ -48,14 +49,13 @@ function roughMatch(a, b) {
 /** Refine a rough match to a fraction of a millisecond, and measure how fast the two clocks drift apart. */
 function fineMatch(a, b, rough) {
   const from = Math.max(0, -rough), room = Math.min(a.length, b.length - rough) - from, span = Math.min(SPAN, room);
-  const fade = samples => samples.map((v, i) => v * Math.sin(Math.PI * i / samples.length) ** 2);
   const count = Math.min(6, Math.ceil((room - span) / RATE) + 1), points = [];
   for (let i = 0; i < count; i++) {
     const at = from + Math.round((room - span) * i / Math.max(1, count - 1));
-    const match = correlate([fade(a.subarray(at, at + span))], [fade(b.subarray(at + rough, at + rough + span))], true);
+    const match = correlate([cut(a, at, span, span / THIN)], [cut(b, at + rough, span, span / THIN)], true);
     let best = 0;
     for (let shift = -REACH; shift <= REACH; shift++) if (match(shift) > match(best)) best = shift;
-    points.push([at + span / 2, rough + best]);
+    points.push([at + span / 2, rough + best * THIN]);
   }
   const slopes = points.flatMap((p, i) => points.slice(i + 2).map(q => (q[1] - p[1]) / (q[0] - p[0])));
   const drift = room > 20 * RATE ? median(slopes) : 0; // clocks drift too slowly to measure it in a short recording
@@ -70,10 +70,10 @@ export function lineUp(clips) {
   const base = trust.indexOf(Math.max(...trust)), stray = clips.filter((_, i) => rough[base][i].sure < SURE);
   if (stray.length) throw new Error(`Could not match ${stray.map(clip => clip.name).join(" and ")} to the others.`);
   const matches = clips.map(({ name, samples }, i) => i === base ? { name, offset: 0, drift: 0 }
-    : { name, ...fineMatch(clips[base].samples, samples, rough[base][i].shift * HOP) });
+    : { name, ...fineMatch(clips[base].samples, samples, rough[base][i].shift * HOP / 2) });
   const start = Math.min(...matches.map(m => -m.offset));
   const end = Math.max(...clips.map((clip, i) => clip.samples.length - matches[i].offset));
-  const tracks = clips.map(({ samples }, i) => Float32Array.from({ length: Math.ceil(end - start) }, (_, t) => {
+  const tracks = clips.map(({ samples }, i) => new Float32Array(Math.ceil(end - start)).map((_, t) => {
     const at = (t + start) * (1 + matches[i].drift) + matches[i].offset, before = Math.floor(at), part = at - before;
     return (samples[before] ?? 0) * (1 - part) + (samples[before + 1] ?? 0) * part;
   }));

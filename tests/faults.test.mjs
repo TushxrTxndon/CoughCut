@@ -44,7 +44,7 @@ test("no other route is cheaper: checked against all 6561 routes, 50 times", () 
   for (let round = 0; round < 50; round++) {
     const extra = [0, 1, 2].map(() => Float32Array.from({ length: frames }, () => 15 + 15 * rnd()));
     const calm = Float32Array.from({ length: frames }, () => 20 * rnd()), usual = [...calm].sort((a, b) => a - b)[frames / 2];
-    const change = calm.map(level => 25 * Math.max(0.1, 10 ** ((level - usual) / 40)));
+    const change = calm.map(level => 12 * Math.max(0.1, 10 ** ((level - usual) / 40)));
     const price = route => route.reduce((sum, p, f) => sum + extra[p][f] + (f && p !== route[f - 1] ? change[f] : 0), 0);
     let cheapest = Infinity;
     for (let n = 0; n < 3 ** frames; n++) cheapest = Math.min(cheapest, price(Array.from({ length: frames }, (_, f) => Math.floor(n / 3 ** f) % 3)));
