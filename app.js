@@ -62,7 +62,7 @@ function lane(index, name, samples, phoneAt) {
 function listen(choice, at = player.currentTime, label = 0) {
   [playing, step, back] = [choice, label, label === 1 || label === 2 ? at : NaN];
   $("hear").textContent = LABELS[label];
-  Object.assign(player, { autoplay: !player.paused && label < 3, src: sounds[choice], currentTime: at });
+  Object.assign(player, { autoplay: label ? label < 3 : !player.paused, src: sounds[choice], currentTime: at });
   [...$("lanes").children].forEach((row, i) => { row.firstChild.ariaPressed = i === choice; });
 }
 
@@ -73,7 +73,7 @@ $("hear").onclick = () => { // plays the phone with the loudest noise in the nex
   const at = Math.max(0, Math.min(player.currentTime, player.duration - HALF - 0.5));
   const peaks = take.extra.map(r => Math.max(...r.subarray(at * PER, (at + HALF) * PER).filter(v => v < MISSING)));
   listen(peaks.indexOf(Math.max(...peaks)) + 1, at, 1);
-  player.play();
+  player.play().catch(() => {}); // a press on something else can interrupt it
 };
 $("cough").onclick = async () => worker.postMessage({ noise: await cough, at: player.currentTime });
 player.ontimeupdate = () => {

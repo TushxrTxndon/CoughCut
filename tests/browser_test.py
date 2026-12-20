@@ -60,6 +60,11 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.locator("#hear").click()
     wait_for("label === 'After…' && !p.paused && p.currentTime > 15")
     check("it also works when the recording has ended", playing() == 0)
+    page.locator("#hear").click()
+    wait_for("label === 'Before…' && !p.paused && p.currentTime > 0")
+    page.locator("#player").evaluate("player => { player.pause(); player.currentTime = player.duration; }")  # as when a slow browser is late
+    wait_for("label === 'After…' && !p.paused")
+    check("the clean take follows, even if the browser notices the end too late", playing() == 0)
     page.locator("#player").evaluate("player => { player.pause(); player.currentTime = 0; }")
     page.wait_for_timeout(500)  # the line that shows the place is now on the left, and must not be in the way
     page.locator(".lane:nth-child(1) canvas").click(position={"x": 400, "y": 20})

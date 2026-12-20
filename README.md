@@ -141,7 +141,7 @@ to choose settings. **[All results, what each step adds, and what did not work](
 | Phones that clip or stop are avoided | Under 5% is used | [faults.test.mjs](tests/faults.test.mjs) |
 | The order of the files does not matter | All six orders agree | [faults.test.mjs](tests/faults.test.mjs) |
 | Clocks of different speeds are followed | 70 millionths measured to within 5 | [align.test.mjs](tests/align.test.mjs) |
-| The page works, also after a cough, a wrong file and a bad one | 16 checks in Chrome, Firefox and WebKit | [browser_test.py](tests/browser_test.py) |
+| The page works, also after a cough, a wrong file and a bad one | 17 checks in Chrome, Firefox and WebKit | [browser_test.py](tests/browser_test.py) |
 | It fits in 300 lines | Counted by the organisers' script | [test.yml](.github/workflows/test.yml) |
 
 The tests in Node.js, the 10,000 random cases, the bugs on purpose, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
