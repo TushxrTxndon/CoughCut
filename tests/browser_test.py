@@ -164,15 +164,18 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.wait_for_timeout(3000)
     check("after quick changes, the last one chosen is shown", "level of care as a ___" in status.inner_text() and "phone-A" in page.locator(".lane:nth-child(2)").inner_text())
     check("no errors on the page", not problems)
-    quick = browser.new_page()  # someone opens their own files before the example has arrived
-    waiting = []
-    quick.route("**/phone-C.m4a", lambda route: waiting.append(route))
-    quick.goto(f"http://127.0.0.1:{server.server_port}/")
-    quick.set_input_files("#files", [demo, ROOT / "demo" / "phone-B.m4a"])
-    quick.wait_for_selector("#desk:not([inert])", timeout=15000)
-    waiting[0].continue_()
-    quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
-    check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 phones"))
+    for late in ("phone-C.m4a", "examples.json"):  # someone opens their own files before this has arrived
+        quick = browser.new_page()
+        waiting = []
+        quick.route(f"**/{late}", lambda route: waiting.append(route))
+        with quick.expect_request(f"**/{late}"):
+            quick.goto(f"http://127.0.0.1:{server.server_port}/")
+        quick.set_input_files("#files", [demo, ROOT / "demo" / "phone-B.m4a"])
+        quick.wait_for_timeout(500)
+        waiting[0].continue_()
+        quick.wait_for_selector("#desk:not([inert])", timeout=30000)
+        quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
+        check(f"the example never replaces your own files, also when {late} is late", quick.locator("#status").inner_text().startswith("2 phones"))
     blind = browser.new_page()
     blind.on("pageerror", lambda error: problems.append(str(error)))
     missing = []

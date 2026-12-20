@@ -96,8 +96,9 @@ const load = async name => new File([await (await fetch(`demo/${name}.m4a`)).blo
 const openExample = example => open(example.files.map(load), example).catch(report);
 $("example").append(...examples.map(({ title }) => new Option(title)));
 $("example").onchange = () => openExample(examples[$("example").selectedIndex]);
-$("files").onchange = event => open([...event.target.files]).catch(report);
+$("files").onchange = () => open([...$("files").files]).catch(report);
 const ruin = async at => worker.postMessage({ at, heard, noise: await decode(await load($("noise").value), 1) });
 $("ruin").onclick = () => ruin(player.currentTime).catch(report);
 $("undo").onclick = () => open(opened.files, { ...opened, at: player.currentTime, heard }).catch(report);
-openExample(examples[0]);
+// Your own files go first, also those that were chosen while the examples were still on their way.
+if ($("files").files.length) $("files").onchange(); else openExample(examples[0]);
