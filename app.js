@@ -53,7 +53,7 @@ function lane(index, name, samples, phoneAt) {
     pen.fillStyle = colours.getPropertyValue(`--p${take.extra[phone][f] > NOISY ? "noise" : phone}`);
     pen.fillRect(x, 42 - size, 1, 1 + 2 * size);
   }
-  canvas.onpointerdown = e => listen(playing, e.offsetX / canvas.clientWidth * player.duration);
+  canvas.onpointerdown = e => listen(playing, e.offsetX / canvas.clientWidth * samples.length / RATE);
   row.append(element("button", { textContent: name, onclick: () => listen(index) }), canvas);
   return row;
 }
@@ -70,7 +70,7 @@ const example = async (path, name) => new File([await (await fetch(`demo/${path}
 const cough = example("cough", "Cough").then(decode); // a real one
 $("files").onchange = event => open([...event.target.files]).catch(report);
 $("hear").onclick = () => { // plays the phone with the loudest noise in the next few seconds, then the clean take
-  const at = Math.max(0, Math.min(player.currentTime, player.duration - HALF - 0.5));
+  const at = Math.max(0, Math.min(player.currentTime, take.result.length / RATE - HALF - 0.5));
   const peaks = take.extra.map(r => Math.max(...r.subarray(at * PER, (at + HALF) * PER).filter(v => v < MISSING)));
   listen(peaks.indexOf(Math.max(...peaks)) + 1, at, 1);
   player.play().catch(() => {}); // a press on something else can interrupt it
