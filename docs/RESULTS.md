@@ -17,7 +17,7 @@ lined up. Versions of CoughCut were compared on these same meetings, so on new o
 
 | | Result |
 |---|---|
-| Meetings lined up, with the noise in them | 43 of 43, usually within 1.9 ms, at most 6 ms |
+| Meetings lined up, with the noise in them | 43 of 43, usually within 1.6 ms, at most 6 ms |
 | Pairs from different meetings refused | 129 of 129 |
 | Talking compared with the noise, on the device beside it | 8.1 dB below it |
 | Talking compared with the noise, in the clean take | 10.7 dB above it |
@@ -26,6 +26,9 @@ lined up. Versions of CoughCut were compared on these same meetings, so on new o
 | Time spent on a covered device, of two | 33.1% |
 
 Before CoughCut had a rule for covered devices, it spent 84% (of three) and 98% (of two) of that time on them, measured on 11 of the meetings.
+
+The first line is from the current version. The others were measured just before short recordings were lined up better, which moves these
+recordings by about a millisecond.
 
 To measure the noise, talking and noise go through the same choices separately, so that what is left of each can be measured. The blending of step 5 cannot be
 split like that, so it is left out of these two lines.
@@ -66,14 +69,67 @@ other, cutlery and music. This is the evaluation half of the dataset. Settings w
 
 | Sound | Words heard | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| One device (average of three) | 47.8% | 73.5% | 1.53 | 1.38 |
-| Average of all three | 47.9% | 79.3% | 1.36 | 1.25 |
-| Leaving out the loud ones | 45.8% | 76.7% | 1.62 | 1.38 |
-| CoughCut before it blended phones | 45.6% | 80.9% | **1.63** | **1.47** |
+| One device (average of three) | 47.4% | **74.5%** | 1.55 | **1.40** |
+| Average of all three | 47.8% | 77.1% | 1.34 | 1.24 |
+| Leaving out the loud ones | 45.1% | 78.3% | **1.61** | 1.38 |
+| **CoughCut** | **50.8%** | 76.1% | 1.50 | 1.37 |
 
 All 30 pieces were lined up, usually within 6.6 ms and at most 32 ms. Sound needs 3 ms per metre, so part of that is the size of the room.
-With no loud noise to avoid, CoughCut sounds a little cleaner. The differences in words heard are within the margin of error.
-This was measured before blending was added.
+Per piece, CoughCut hears 2.8 points more words than one device (95% range 0.3 to 5.3), 3.0 more than the average of all three (0.3 to 5.7)
+and 5.3 more than "leaving out the loud ones" (2.2 to 8.7). It also writes down more words that were not said, so over everything it makes
+slightly more mistakes than the best device, and the background is about the same. Before it blended phones it heard 45.6% of the words.
+
+## Short recordings
+
+Pieces of those 43 meetings, with the noises in them. "Before" looked at pieces of 3 seconds. Now a recording is compared in at least 13
+pieces, which are shorter when the recordings are short, and the pieces have to agree.
+
+| Length | Usual error before | Now | Further than 8 ms off before | Now |
+|---|---:|---:|---:|---:|
+| 4 seconds | 3.9 ms | 3.1 ms | 17 of 172 | 12 of 172 |
+| 5 seconds | 3.9 ms | 2.8 ms | 14 of 172 | 9 of 172 |
+| 7 seconds | 3.7 ms | 2.7 ms | 8 of 172 | 5 of 172 |
+| 10 seconds | 2.1 ms | 2.4 ms | 3 of 172 | 0 of 172 |
+| 20 seconds | 1.7 ms | 1.9 ms | 0 of 172 | 0 of 172 |
+
+| Length | Recordings of something else accepted, without the rule that pieces agree | With it | True matches kept |
+|---|---:|---:|---:|
+| 2 seconds | 187 of 516 | 27 of 516 | they share too little: 17 of 344 |
+| 3 seconds | 52 of 516 | 3 of 516 | 337 of 344 |
+| 4 seconds | 22 of 516 | 1 of 516 | 342 of 344 |
+| 6 seconds | 12 of 516 | 1 of 516 | 344 of 344 |
+| 10 seconds | 6 of 516 | 1 of 516 | 343 of 344 |
+
+The limit of 12 ms was chosen on these same pieces.
+
+## Random cases
+
+`node tests/test_reliability.mjs`, and again with `--challenge --seed=91307`
+
+| | Result |
+|---|---|
+| Choosing phones: random cases where the choice is as cheap as the best of all possible routes | 10,000 of 10,000, against 44,695,000 routes |
+| Fourier transforms that agree with the textbook sum | 1,200 of 1,200 |
+| Simulated four-second scenes lined up within 2 ms, two batches | 192 of 192 (114 before) |
+| The clean take is closer to the true sound than the best single phone, two batches | 174 of 192 (120 before) |
+| Unrelated or silent recordings refused | 47 of 48 |
+
+The scenes are random notes, with noises at known places. The clean take loses mostly with two phones when one of them is covered: it wins
+10 of those 24 scenes.
+
+## When it works, and when it does not
+
+| What happens | What CoughCut does | Try it |
+|---|---|---|
+| A cough, sneeze or alarm beside one phone | Uses another phone there | The example, or the cough button |
+| Two phones disturbed at once, the third not | Uses the third | `node --test --test-name-pattern="two phones disturbed"` |
+| A phone stops recording | Never uses the missing part | `node --test --test-name-pattern="stops recording"` |
+| A covered phone, three phones | Avoids it 83% of the time | `node tests/test_meetings.mjs` |
+| A covered phone, two phones | Avoids it 67% of the time | `node tests/test_meetings.mjs` |
+| Recordings of something else | Refuses them | `node --test --test-name-pattern=refuses` |
+| **Every phone disturbed at the same moment** | The noise stays, marked in red | Press the cough button three times without moving |
+| **A noise that all phones hear equally** | It stays: it sounds like part of the event | `node tests/test_benchmark.mjs`, "6 dB quieter" |
+| **The same sound repeated without change** | Refuses to guess which repeat is the right one | `node --test --test-name-pattern=loop` |
 
 ## What each idea adds
 
@@ -90,6 +146,16 @@ Words heard during a noise, and the background, on those 43 meetings. Each idea 
 | **... and blending the loudness of all undisturbed phones** | 39.3% | 2.18 |
 | ... also blending slightly noisy ones (8 dB instead of 5) | 38.9% | 2.12 |
 | ... blending only the cleanest ones (3 dB) | 36.6% | 2.28 |
+
+More ways to blend, compared on 24 of the meetings. None of them hears more words, so the plain average stays:
+
+| Blend | Words | Background |
+|---|---:|---:|
+| **Plain average of all undisturbed phones** | 34.5% | 2.10 |
+| Cleaner phones count more | 33.7% to 33.9% | 2.12 |
+| Average in decibels | 33.7% | 2.19 |
+| Limiting a phone that is louder than the middle one | 32.0% | 2.17 |
+| No blending while no phone is disturbed | 32.0% | 2.21 |
 
 So choosing phones is nearly as good as it can be. What is left is the noise that every phone hears.
 
@@ -116,6 +182,8 @@ It was better in 11 of 12 cases and 1.0 dB worse in one. Music and noise are mea
 | Bug | Caught by |
 |---|---|
 | Accepts recordings of something else | refuses a recording of something else |
+| Accepts a match whose pieces disagree | refuses claps with a similar rhythm, because the pieces of the match disagree |
+| Looks at long pieces only, where one noise can decide | in four seconds, a loud noise that reaches every phone does not shift the match |
 | Skips the fine matching | finds start times to 2 ms, at the start, middle and end |
 | Ignores that clocks drift | in a long recording, follows clocks that run at different speeds |
 | Trusts the quietest phone, even one that is covered | a covered phone, while the others do not agree exactly |
@@ -133,6 +201,8 @@ It was better in 11 of 12 cases and 1.0 dB worse in one. Music and noise are mea
 | Chooses each moment on its own, not the whole route | avoids a phone that is covered up |
 | Leaves the echo of a noise in | the faint echo of a noise is turned down, but talking over it stays |
 | Turns the talking down together with the echo | the faint echo of a noise is turned down, but talking over it stays |
+| Takes a phone that stopped for a repaired noise | finds the three coughs that were left out, and where |
+| Counts one loud word as a noise | one loud word beside a phone does not count as a noise |
 | Joins pieces without overlapping them | identical recordings come back unchanged |
 
-19 of 19 are caught. Without a bug, nothing fails.
+23 of 23 are caught. Without a bug, nothing fails.

@@ -23,6 +23,14 @@ jobs:
         with:
           node-version: 24
       - run: node tests/test_bugs.mjs
+  reliability: # 10,000 random choices against every possible route, 1,200 transforms, and recordings with a known answer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node tests/test_reliability.mjs
   lines:
     runs-on: ubuntu-latest
     steps:
