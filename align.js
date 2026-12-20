@@ -2,8 +2,8 @@ import { cut, fft, loudness, mean, HOP, RATE } from "./spectrum.js";
 
 const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs, real and simulated)
 const THIN = 4, LOW = RATE / THIN; // refining uses only sounds below 4 kHz, so a quarter of the samples is enough
-const REACH = 550; // thinned samples to search around the rough match, about 50 ms
-const SPAN = 2 ** 17; // samples compared at once when refining, about 3 seconds
+// Thinned samples to search around the rough match, about 50 ms. Samples by which the pieces of a match may disagree: 12 ms.
+const REACH = 550, SPREAD = 0.012 * RATE;
 
 export const quantile = (list, share) => Float64Array.from(list).sort()[list.length * share | 0];
 export const median = list => quantile(list, 0.5);
@@ -47,18 +47,19 @@ function roughMatch(a, b) {
 
 /** Refine a rough match to a fraction of a millisecond, and measure how fast the two clocks drift apart. */
 function fineMatch(a, b, rough) {
-  const from = Math.max(0, -rough), room = Math.min(a.length, b.length - rough) - from, span = Math.min(SPAN, room);
-  const points = [], count = Math.ceil(Math.min((room - span) / RATE + 1, 6 + room / RATE / 10));
-  for (let i = 0; i < count; i++) {
-    const at = from + Math.round((room - span) * i / Math.max(1, count - 1));
+  const from = Math.max(0, -rough), room = Math.min(a.length, b.length - rough) - from;
+  // Many short pieces, 0.4 to 3 seconds each: a loud noise ruins only a few of them, and the median ignores those.
+  const span = 2 ** Math.min(17, Math.max(14, Math.log2(room / 6) | 0)), count = Math.max(13, 6 + room / RATE / 10 | 0);
+  const points = Array.from({ length: count }, (_, i) => {
+    const at = from + Math.round((room - span) * i / (count - 1));
     const match = correlate([cut(a, at, span, span / THIN)], [cut(b, at + rough, span, span / THIN)], true);
-    let best = 0;
-    for (let shift = -REACH; shift <= REACH; shift++) if (match(shift) > match(best)) best = shift;
-    points.push([at + span / 2, rough + best * THIN]);
-  }
+    const all = Array.from({ length: 2 * REACH }, (_, n) => match(n - REACH)), best = all.indexOf(Math.max(...all));
+    return [at + span / 2, rough + (best - REACH) * THIN];
+  });
   const slopes = points.flatMap((p, i) => points.slice(i + 2).map(q => (q[1] - p[1]) / (q[0] - p[0])));
   const drift = room > 120 * RATE ? median(slopes) : 0; // in less time, echoes shift a match more than the clocks do
-  return { offset: median(points.map(([x, y]) => y - drift * x)), drift };
+  const offset = median(points.map(([x, y]) => y - drift * x));
+  return { offset, drift, spread: median(points.map(([x, y]) => Math.abs(y - drift * x - offset))) };
 }
 
 /** Put recordings [{ name, samples }] on one shared clock. The one that matches the others best keeps the time. */
@@ -66,10 +67,11 @@ export function lineUp(clips) {
   const prints = clips.map(clip => fingerprint(clip.samples));
   const rough = prints.map(a => prints.map(b => a === b ? { shift: 0, sure: Infinity } : roughMatch(a, b)));
   const trust = rough.map(row => row.reduce((sum, match) => sum + Math.min(match.sure, 3), 0));
-  const base = trust.indexOf(Math.max(...trust)), stray = clips.filter((_, i) => rough[base][i].sure < SURE);
-  if (stray.length) throw new Error(`Could not match ${stray.map(clip => clip.name).join(" and ")} to the others.`);
+  const base = trust.indexOf(Math.max(...trust));
   const matches = clips.map(({ name, samples }, i) => i === base ? { name, offset: 0, drift: 0 }
     : { name, ...fineMatch(clips[base].samples, samples, rough[base][i].shift * HOP / 2) });
+  const stray = matches.filter(({ spread }, i) => rough[base][i].sure < SURE || spread > SPREAD);
+  if (stray.length) throw new Error(`Could not match ${stray.map(clip => clip.name).join(" and ")} to the others.`);
   const start = Math.min(...matches.map(m => -m.offset));
   const end = Math.max(...clips.map((clip, i) => clip.samples.length - matches[i].offset));
   const tracks = clips.map(({ samples }, i) => new Float32Array(Math.ceil(end - start)).map((_, t) => {

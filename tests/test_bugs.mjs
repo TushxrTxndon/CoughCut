@@ -9,7 +9,9 @@ import { fileURLToPath } from "node:url";
 const bugs = [ // [what is broken, file, right, wrong]
   ["Nothing at all (the control)", "align.js", "SURE = 1.55", "SURE = 1.55"],
   ["Accepts recordings of something else", "align.js", "SURE = 1.55", "SURE = 0.5"],
-  ["Skips the fine matching", "align.js", "rough + best * THIN]", "rough]"],
+  ["Accepts a match whose pieces disagree", "align.js", " || spread > SPREAD", ""],
+  ["Looks at long pieces only, where one noise can decide", "align.js", "Math.log2(room / 6) | 0", "17"],
+  ["Skips the fine matching", "align.js", "rough + (best - REACH) * THIN]", "rough]"],
   ["Ignores that clocks drift", "align.js", "room > 120 * RATE", "room > 1e9 * RATE"],
   ["Trusts the quietest phone, even one that is covered", "repair.js", "own < a - APART", "false"],
   ["Lets two coughs confirm each other", "repair.js", " && level < strong[band]", ""],
@@ -26,6 +28,8 @@ const bugs = [ // [what is broken, file, right, wrong]
   ["Turns the talking down together with the echo", "repair.js", "(echo[i] - own[f]) / 10", "0"],
   ["Blends in a phone that has a noise", "spectrum.js", "extra?.[i][f] < NOISY", "extra"],
   ["Never blends the phones", "spectrum.js", "extra?.[i][f] < NOISY", "false"],
+  ["Takes a phone that stopped for a repaired noise", "repair.js", "level < MISSING ? level", "true ? level"],
+  ["Counts one loud word as a noise", "repair.js", "Math.max(0, f - 10), f + 11", "f, f + 1"],
   ["Joins pieces without overlapping them", "spectrum.js", "v * WINDOW[i] / SIZE", "v / SIZE"],
 ];
 

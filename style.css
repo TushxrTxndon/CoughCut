@@ -2,9 +2,9 @@
 body { max-width: 69rem; margin: auto; padding: 1rem; font: 1em/1.5 system-ui; color: var(--ink); background: #f6f4ee; }
 button, label, a { display: inline-block; padding: 0.5rem 1rem; border: 2px solid var(--ink); border-radius: 6px; }
 button, a { font: inherit; color: inherit; background: #fff; cursor: pointer; text-align: left; text-decoration: none; }
-audio, canvas { width: 100%; }
+audio { width: 100%; }
 .lane { display: grid; grid-template-columns: min(14rem, 32%) 1fr; gap: 12px; margin: 0.5rem 0; }
 .lane > button { display: grid; align-content: center; overflow-wrap: anywhere; border-color: var(--own); }
 #hear, .lane > button[aria-pressed="true"] { color: #fff; background: var(--own, var(--ink)); }
-.wave { position: relative; height: 84px; background: #fff; }
-.wave::after { content: ""; position: absolute; height: 100%; left: calc(var(--at, 0) * 100%); border-left: 2px solid; }
+canvas { grid-area: 1 / 2; width: 100%; height: 84px; background: #fff; }
+.lane::after { content: ""; grid-area: 1 / 2; margin-left: calc(var(--at) * 100%); width: 2px; background: #000; }

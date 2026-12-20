@@ -67,6 +67,15 @@ export function choose({ extra, calm }) {
 }
 
 /**
+ * How much the choice saved in each frame: how many decibels noisier the worst phone is than the one in use. Averaged over
+ * half a second, so that one loud word beside a phone does not count. A phone that stopped recording has no noise.
+ */
+export function saved({ extra }, picks) {
+  const more = extra.map(row => row.map((level, f) => level < MISSING ? level - extra[picks[f]][f] : 0));
+  return Float32Array.from(picks, (_, f) => Math.max(...more.map(r => mean(r.subarray(Math.max(0, f - 10), f + 11)))));
+}
+
+/**
  * How many decibels to add to the recording in use, per band and frame. This evens out its tone, and it turns down echoes:
  * a cough beside one phone is heard faintly by the others too. The ruined recording has a loud copy of it, which shows when
  * and how high it sounds. The smallest gaps nearby show how faint its echo is. Walls keep an echo alive after the noise has

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { lineUp } from "../align.js";
 import { RATE } from "../spectrum.js";
-import { disturb, places, record, room, tune } from "./test_room.mjs";
+import { dice, disturb, places, record, room, tune } from "./test_room.mjs";
 
 const song = tune(24), cough = (sound, p) => disturb(sound, "cough", 4 + 5 * p, 0.8, 0.9);
 
@@ -38,4 +38,22 @@ test("refuses a silent recording", () => {
 test("refuses a loop that fits in many places", () => {
   const bar = tune(2), loop = Float32Array.from({ length: 9 * RATE }, (_, i) => bar[i % bar.length]);
   assert.throws(() => lineUp(room(loop, undefined, [0, 1])), /Could not match/);
+});
+
+test("in four seconds, a loud noise that reaches every phone does not shift the match", () => {
+  const add = (sound, p) => {
+    [0, 1, 2].forEach(k => disturb(sound, "steady", 0.9 + k + 0.0007 * ((p * 5 + k * 3) % 7), 0.35, p === k ? 1.2 : 0.6, k + 9)); // a little later on some
+    return sound;
+  };
+  const { base, matches } = lineUp(room(song.slice(0, 4 * RATE), add, [0, 2])), starts = [0, places[2].start];
+  matches.forEach((m, p) => assert.ok(Math.abs(m.offset / RATE - starts[base] + starts[p]) < 0.001, `phone ${p + 1} is off`));
+});
+
+test("refuses claps with a similar rhythm, because the pieces of the match disagree", () => {
+  const claps = seed => {
+    const rnd = dice(seed), samples = new Float32Array(3 * RATE);
+    for (let t = 0.1; t < 2.8; t += 0.15 + 0.25 * Math.abs(rnd())) disturb(samples, "cough", t, 0.2, 0.3 + 0.3 * Math.abs(rnd()), seed + Math.floor(t * 100));
+    return { name: `claps ${seed}`, samples };
+  };
+  assert.throws(() => lineUp([claps(14), claps(514)]), /Could not match/);
 });
