@@ -200,9 +200,9 @@ The tests in Node.js, the 10,000 random cases and simulated scenes with their qu
 | [repair.js](repair.js) | 64 | Find the noise, choose the cheapest route around it, and turn down its echo |
 | [spectrum.js](spectrum.js) | 58 | The Fourier transform, loudness, and blending and joining the pieces |
 | [worker.js](worker.js) | 13 | Run those three, and add a noise on request |
-| [app.js](app.js) | 79 | The page: examples, files, waveforms, the playhead, comparing, playing |
+| [app.js](app.js) | 78 | The page: examples, files, waveforms, the playhead, comparing, playing |
 | [wav.js](wav.js) | 7 | Write the sound file |
-| [index.html](index.html), [style.css](style.css) | 18 | What you see |
+| [index.html](index.html), [style.css](style.css) | 19 | What you see |
 
 ## Run it yourself
 

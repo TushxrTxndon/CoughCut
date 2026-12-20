@@ -76,14 +76,14 @@ function mark(index, word = "___") {
 /** Play the noisiest phone for the next few seconds, and then the same seconds of the clean take. */
 $("hear").onclick = () => {
   const at = player.currentTime = Math.max(0, Math.min(player.currentTime, take.result.length / RATE - HALF));
-  const part = (row, rate) => row.subarray(at * rate, (at + HALF) * rate);
+  const part = (row, rate = RATE) => row.subarray(at * rate, (at + HALF) * rate);
   // The loudest half second decides, so a long cough counts for more than a click. A phone that stopped has no noise.
   const noise = row => Math.max(...smooth(part(row, RATE / HOP).map(level => level < MISSING ? level : 0), 10));
   const noisiest = highest(take.extra.map(noise));
-  const both = [...part(take.tracks[noisiest], RATE), ...part(take.result, RATE)];
   player.pause();
   comparison.ontimeupdate = () => mark(comparison.currentTime < HALF ? noisiest + 1 : 0);
-  sounds.push(comparison.src = URL.createObjectURL(toWav(Float32Array.from(both)))); // it plays by itself
+  // It plays by itself.
+  sounds.push(comparison.src = URL.createObjectURL(toWav([...part(take.tracks[noisiest]), ...part(take.result)])));
 };
 comparison.onended = () => { listen(0); mark(0, opened.word); };
 player.onplay = player.onloadstart = () => comparison.pause(); // so only one of them sounds
