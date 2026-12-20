@@ -7,8 +7,8 @@
 // node tests/test_reliability.mjs --challenge --seed=91307  # different starts, reflections, duration
 // node tests/test_reliability.mjs --case=3           # replay one index across all suites
 // The --case index is zero-based. Include the same --seed and --challenge setting for replay.
-// Algorithmic mismatches and invalid output fail the process. Audio quality,
-// alignment refusals and false matches are reported separately as measurements.
+// Algorithmic mismatches and invalid output fail the process. So does a full batch
+// that falls below the quality limits near the end of this file.
 // This file contains only tests and supplies no functionality to the app.
 
 import assert from 'node:assert/strict';
@@ -288,5 +288,11 @@ else {
   console.log('Unexpected matches',run.unexpectedAccepts.length,'of',run.negatives.length,run.unexpectedAccepts.slice(0,4));
   console.log('Structural failures',run.failures.length,run.failures.slice(0,4));
   console.log('Use --json for every case. Use --case=N with the original --seed to replay a source.');
+}
+// Quality limits for a full batch, a little below what both batches reach: 96 aligned, 88 and 91 better, 23 and 24 refused.
+const total = key => run.summary.reduce((sum, row) => sum + row[key], 0), refused = run.negatives.length - run.unexpectedAccepts.length;
+if (!quick && only < 0) for (const [name, value, least] of [['aligned', total('aligned'), 94], ['better than the best phone', total('wins'), 85], ['refused', refused, 23]]) {
+  if (!args.includes('--json')) console.log(value >= least ? 'ok  ' : 'FAIL', name, value, 'at least', least);
+  if (value < least) fail('quality', 0, name + ' ' + value + ' is below ' + least);
 }
 if (run.failures.length) process.exitCode = 1;

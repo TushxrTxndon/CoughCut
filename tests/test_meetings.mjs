@@ -1,14 +1,15 @@
 // Measures CoughCut on 43 real meetings, each recorded by three separate devices on the table.
-// Run: node tests/test_meetings.mjs     It needs ffmpeg, downloads about 200 MB the first time and takes about 5 minutes.
+// Run: node tests/test_meetings.mjs     It needs ffmpeg, downloads about 200 MB the first time and takes about 4 minutes.
 // Then: python tests/test_words.py      counts how many spoken words survive, with speech recognition.
 // The meetings are from NOTSOFAR-1 (Microsoft, CC BY 4.0), the noises from ESC-50 (CC BY-NC). Neither is in this repository.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lineUp, median } from "../align.js";
+import { fileURLToPath } from "node:url";
+import { lineUp } from "../align.js";
 import { choose, compare, tone } from "../repair.js";
-import { fft, HOP, loudness as levels, mean, RATE, splice } from "../spectrum.js";
+import { fft, HOP, loudness as levels, mean, median, RATE, splice } from "../spectrum.js";
 import { evened, leaveOutLoud } from "./test_others.mjs";
 import { dice } from "./test_room.mjs";
 
@@ -92,32 +93,51 @@ function covered(tracks, base) {
 }
 
 const power = (sound, a, b) => levels(sound.subarray(a * RATE, b * RATE)).reduce((sum, row) => sum + mean(row.map(level => 10 ** (level / 10))), 0);
-const noises = await loadNoises(), errors = [], kept = [], above = { before: [], after: [] }, hidden = { 2: [], 3: [] };
-let matched = 0, refused = 0, pairs = 0;
+const PARTS = 4, part = process.argv[2]; // four processes share the meetings. Each one prints its numbers for the first one to add up
+const noises = await loadNoises();
+let errors = [], kept = [], above = { before: [], after: [], final: [] }, hidden = { 2: [], 3: [] }, matched = 0, refused = 0, pairs = 0;
+if (part === undefined) {
+  const results = await Promise.all(Array.from({ length: PARTS }, (_, k) => new Promise((done, failed) =>
+    execFile(process.execPath, [fileURLToPath(import.meta.url), k], { maxBuffer: 1e9 }, (error, text) => error ? failed(error) : done(JSON.parse(text))))));
+  const all = key => results.flatMap(key), sum = key => results.reduce((total, r) => total + r[key], 0);
+  [matched, refused, pairs] = ["matched", "refused", "pairs"].map(sum);
+  [errors, kept] = [all(r => r.errors), all(r => r.kept)];
+  above = { before: all(r => r.above.before), after: all(r => r.above.after), final: all(r => r.above.final) };
+  hidden = { 2: all(r => r.hidden[2]), 3: all(r => r.hidden[3]) };
+  for (const meeting of all(r => r.missed)) console.log(`${meeting}: not matched`);
+}
+const missed = [];
 for (const [i, meeting] of meetings.entries()) {
+  if (part === undefined || i % PARTS !== Number(part)) continue;
   const clips = await Promise.all(devices.map((_, device) => load(meeting, device)));
   const others = [[clips[0], await load(meetings[(i + 1) % meetings.length], 1)], [clips[2], await load(meetings[(i + 1) % meetings.length], 1)],
     [clips[0], await load(meetings[(i + 7) % meetings.length], 0)]];
   for (const pair of others) { pairs++; try { lineUp(pair); } catch { refused++; } }
   const { added, hits } = makeNoise(clips, noises, i);
   let lined;
-  try { lined = lineUp(clips.map(({ name, samples }, p) => ({ name, samples: samples.map((v, t) => v + added[p][t]) }))); matched++; } catch { console.log(`${meeting}: not matched`); continue; }
+  try { lined = lineUp(clips.map(({ name, samples }, p) => ({ name, samples: samples.map((v, t) => v + added[p][t]) }))); matched++; } catch { missed.push(meeting); continue; }
   const { tracks, matches, base, start } = lined, zero = starts[base] + start / RATE, take = compare(lined), picks = choose(take), tones = tone(take, picks);
   matches.forEach((m, p) => { if (p !== base) errors.push(Math.abs(m.offset / RATE + starts[p] - starts[base]) * 1000); });
   const place = sounds => sounds.map((sound, p) => tracks[p].map((_, t) => sound[t + start + matches[p].offset] ?? 0)); // whole samples, as no clock drifts in 40 s
   const talk = place(clips.map(clip => clip.samples)), noise = place(added), talkLeft = splice(talk, picks, tones), noiseLeft = splice(noise, picks, tones);
+  const final = splice(tracks, picks, tones, take), quiet = splice(talk, picks, tones, take), change = final.map((v, t) => v - quiet[t]); // what the noise changed
   for (const [p, a, b] of hits.map(([p, a, b]) => [p, a - zero, b - zero])) {
     kept.push(mean(Array.from(picks.subarray(a * RATE / HOP, b * RATE / HOP), pick => pick === p)));
     above.before.push(10 * Math.log10(power(talk[p], a, b) / power(noise[p], a, b)));
     above.after.push(10 * Math.log10(power(talkLeft, a, b) / power(noiseLeft, a, b)));
+    above.final.push(10 * Math.log10(power(quiet, a, b) / power(change, a, b)));
   }
   hidden[3].push(covered(talk, base));
   hidden[2].push(covered(talk.slice(0, 2), 0));
   const even = evened(take, picks.length), average = even[0].map((_, t) => (even[0][t] + even[1][t] + even[2][t]) / 3);
-  const versions = { coughcut: splice(tracks, picks, tones, take), average, paper: leaveOutLoud(even) };
+  const versions = { coughcut: final, average, paper: leaveOutLoud(even) };
   tracks.forEach((track, p) => { versions[`before${p}`] = talk[p]; versions[`device${p}`] = track; });
   for (const [name, sound] of Object.entries(versions)) writeFileSync(join(folder, `${meeting}.${name}.f32`), new Uint8Array(sound.buffer));
   writeFileSync(join(folder, `${meeting}.json`), JSON.stringify({ zero: 120 + zero, from: FROM - zero, to: TO - zero, hits: hits.map(([p, a, b]) => [p, a - zero, b - zero]) }));
+}
+if (part !== undefined) {
+  writeFileSync(1, JSON.stringify({ errors, kept, above, hidden, matched, refused, pairs, missed })); // console.log could be cut off by the exit
+  process.exit();
 }
 const percent = list => `${(100 * mean(list)).toFixed(1)}%`;
 console.log(`Meetings matched, with the noise in them:   ${matched} of ${meetings.length}`);
@@ -125,6 +145,7 @@ console.log(`Usual distance from the true position:      ${median(errors).toFixe
 console.log(`Pairs from different meetings refused:      ${refused} of ${pairs}`);
 console.log(`Time spent on the device beside a noise:    ${percent(kept)} of ${kept.length} noises`);
 console.log(`Talking over noise, on that device:         ${mean(above.before).toFixed(1)} dB`);
-console.log(`Talking over noise, in the clean take:      ${mean(above.after).toFixed(1)} dB`);
+console.log(`Talking over noise, before blending:        ${mean(above.after).toFixed(1)} dB`);
+console.log(`Talking over noise, in the saved sound:     ${mean(above.final).toFixed(1)} dB`);
 console.log(`Time spent on a covered device, of three:   ${percent(hidden[3])}`);
 console.log(`Time spent on a covered device, of two:     ${percent(hidden[2])}`);

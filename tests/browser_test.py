@@ -27,9 +27,8 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     status, save = page.locator("#status"), page.locator("#save")
-    noise_left = lambda: float(status.inner_text().split("Still noisy: ")[1].split(" ")[0])
     label = lambda: page.locator("#hear").inner_text()
-    wait_for = lambda test: page.wait_for_function("() => { const p = document.querySelector('#player'), label = document.querySelector('#hear').textContent; return " + test + "; }", timeout=15000)
+    wait_for = lambda test: page.wait_for_function("() => { const p = document.querySelector('#player'), c = document.querySelector('#comparison'), label = document.querySelector('#hear').textContent; return " + test + "; }", timeout=15000)
     playing = lambda: page.evaluate("[...document.querySelectorAll('.lane > button')].findIndex(b => b.ariaPressed === 'true')")
     now = lambda: page.locator("#player").evaluate("player => player.currentTime")
     COLOURS = {(11, 122, 117): 1, (199, 119, 0): 2, (112, 72, 182): 3, (217, 45, 32): "noise"}
@@ -39,6 +38,28 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         pixel = "(c, x) => [...c.getContext('2d').getImageData(x * c.width, 42, 1, 1).data.slice(0, 3)]"
         return COLOURS[tuple(page.locator(".lane:nth-child(1) canvas").evaluate(pixel, seconds / 19.3))]
 
+    def noise_left():
+        """The share of the clean take that is drawn in red."""
+        return page.locator(".lane:nth-child(1) canvas").evaluate("""c => { const { data } = c.getContext("2d").getImageData(0, 42, c.width, 1);
+            return data.filter((v, i) => i % 4 === 0 && v === 217 && data[i + 1] === 45).length / c.width; }""")
+
+    def compared(second):
+        """The two halves of the comparison, as the lanes that they were taken from at this second."""
+        page.locator("#hear").click()
+        sound = page.locator("#comparison").get_attribute("src")
+        lanes = []
+        for number in range(1, 5):
+            page.locator(f".lane:nth-child({number}) > button").click()
+            lanes.append(page.locator("#player").get_attribute("src"))
+        return page.evaluate("""async ([sound, lanes, second]) => {
+            const read = async url => new Int16Array((await (await fetch(url)).arrayBuffer()).slice(44));
+            const both = await read(sound), half = both.length / 2, all = await Promise.all(lanes.map(read)), from = Math.floor(second * 44100);
+            const alike = (a, b) => { let ab = 0, aa = 0, bb = 0; a.forEach((v, i) => { ab += v * b[i]; aa += v * v; bb += b[i] * b[i]; }); return ab / Math.sqrt(aa * bb); };
+            return [0, 1].map(k => { // the lane that is most alike, as the place can be one sample off
+                const scores = all.map(lane => alike(both.subarray(k * half, (k + 1) * half), lane.subarray(from, from + half)));
+                return Math.max(...scores) > 0.99 ? scores.indexOf(Math.max(...scores)) : -1; });
+        }""", [sound, lanes, second])
+
     def change(press):
         """Press something, then wait until the clean take has been rebuilt."""
         before = save.get_attribute("href")
@@ -46,34 +67,36 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         page.wait_for_function("old => document.querySelector('#save').href !== old", arg=before, timeout=30000)
 
     page.wait_for_selector("#desk:not([hidden])", timeout=60000)
-    check("the example opens by itself, matched and clean", status.inner_text().startswith("3 phones matched. Noises left out: 6. ") and noise_left() < 0.6)
-    check("it starts just before the word that the cough changed", now() == 1 and label() == "▶ Hear before and after")
+    check("the example opens by itself, matched and clean", status.inner_text() == "3 phones matched." and noise_left() < 0.03)
+    check("it starts just before the word that the cough changed", now() == 0 and label() == "▶ Hear before and after")
     check("the take leaves the phone with the cough", phone_at(1) == 1 and phone_at(2.3) == 3 and phone_at(5) == 1)
     page.locator("#hear").click()
-    check("hearing the difference starts with the phone that has the cough", playing() == 1)
-    wait_for("label === 'After…' && !p.paused && p.currentTime > 1 && p.currentTime < 4")
-    check("and then plays the same seconds of the clean take", playing() == 0)
-    wait_for("label === '▶ Hear again' && p.paused")
-    check("then it stops, ready to play them again", abs(now() - 1) < 0.1)
+    wait_for("label === 'Before…' && !c.paused && c.currentTime > 0.1")
+    wait_for("label === 'After…' && !c.paused")
+    wait_for("label === '▶ Hear before and after' && c.paused")
+    check("one press plays before and after, and then stops", 7.9 < page.locator("#comparison").evaluate("c => c.duration") < 8.1)
+    check("before is the phone with the cough, after is the clean take", compared(0) == [1, 0])
+    page.locator("#hear").click()
+    wait_for("!c.paused")
+    page.locator("#player").evaluate("player => player.play()")
+    wait_for("c.paused && !p.paused")
+    check("the player and the comparison never sound together", True)
+    page.locator("#player").evaluate("player => { player.pause(); player.currentTime = player.duration; }")
+    page.locator(".lane:nth-child(1) > button").click()
     wait_for("p.duration > 0")
-    page.locator("#player").evaluate("player => { player.currentTime = player.duration - 0.5; player.play(); }")
-    wait_for("p.ended")
-    page.locator("#hear").click()
-    wait_for("label === 'After…' && !p.paused && p.currentTime > 15")
-    check("it also works when the recording has ended", playing() == 0)
-    page.locator("#hear").click()
-    wait_for("label === 'Before…' && !p.paused && p.duration > 0")
-    page.locator("#player").evaluate("player => { player.pause(); player.currentTime = player.duration; }")  # as when a slow browser is late
-    wait_for("label === 'After…' && !p.paused")
-    check("the clean take follows, even if the browser notices the end too late", playing() == 0)
+    page.locator("#player").evaluate("player => { player.currentTime = player.duration; }")
+    check("near the end it plays the last four seconds", compared(page.evaluate("document.querySelector('#player').duration") - 4)[1] == 0)
+    page.locator(".lane:nth-child(1) > button").click()
+    wait_for("p.duration > 0")
     page.locator("#player").evaluate("player => { player.pause(); player.currentTime = 0; }")
-    page.wait_for_timeout(500)  # the line that shows the place is now on the left, and must not be in the way
     page.locator(".lane:nth-child(1) canvas").click(position={"x": 400, "y": 20})
     seconds = now()
     check("pressing a waveform moves the player there", 5 < seconds < 15)
     ruined = phone_at(seconds + 0.1)
     change(page.locator("#cough").click)
-    check("after a cough beside the phone in use, another phone is used", phone_at(seconds + 0.1) not in (ruined, "noise") and noise_left() < 0.8)
+    check("after a cough beside the phone in use, another phone is used", phone_at(seconds + 0.1) not in (ruined, "noise") and noise_left() < 0.04)
+    change(page.locator("#undo").click)
+    check("the cough can be taken out again", phone_at(seconds + 0.1) == ruined)
     page.locator(".lane:nth-child(3) > button").click()
     check("pressing a name plays that phone", playing() == 2)
     with page.expect_download() as download:
@@ -85,7 +108,7 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     demo = ROOT / "demo" / "phone-A.m4a"
     for name, files, message in [
         ("one file is not enough", [demo], "Choose 2 to 5"),
-        ("a file without sound is refused", [demo, ROOT / "package.json"], "seconds of sound in package.json"),
+        ("a file without sound is refused", [demo, ROOT / "package.json"], "4-300 s of sound in package.json"),
     ]:
         page.set_input_files("#files", files)
         page.wait_for_function("text => document.querySelector('#status').textContent.includes(text)", arg=message, timeout=15000)
@@ -100,4 +123,19 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     waiting[0].continue_()
     quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
     check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 phones"))
-    check("your own recordings start at the biggest repair", quick.locator("#hear").inner_text() == "▶ Hear the biggest repair")
+    blind = browser.new_page()
+    blind.on("pageerror", lambda error: problems.append(str(error)))
+    missing = []
+    blind.on("response", lambda response: response.ok or missing.append(response.url))
+    blind.goto(f"http://127.0.0.1:{server.server_port}/tests/test_listening.html")
+    blind.get_by_role("textbox").fill("Never!")
+    blind.get_by_role("button", name="Next").click()
+    for _ in range(12):
+        blind.evaluate("""async () => { for (const sound of document.querySelectorAll("audio")) {
+            sound.muted = true; await sound.play(); await new Promise(done => setTimeout(done, 150)); } }""")
+        for group in blind.locator("fieldset").all():
+            group.get_by_role("radio").first.check()
+        blind.get_by_role("button", name="Next").click()
+    answers = blind.locator("#result").input_value().split()
+    check("the blind listening test gives one answer for each of its 12 sounds", len(answers) == 13 and answers[0][6:] == "=never"
+          and sorted(int(answer.split("=")[0]) for answer in answers[1:]) == list(range(1, 13)) and not missing and not problems)

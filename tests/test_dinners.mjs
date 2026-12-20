@@ -6,9 +6,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lineUp, median } from "../align.js";
+import { lineUp } from "../align.js";
 import { choose, compare, tone } from "../repair.js";
-import { RATE, splice } from "../spectrum.js";
+import { median, RATE, splice } from "../spectrum.js";
 import { evened, leaveOutLoud } from "./test_others.mjs";
 
 const SOURCE = "https://huggingface.co/datasets/huckiyang/DiPCo/resolve/main/";

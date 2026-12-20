@@ -27,7 +27,6 @@ Code Olympics Winter 2026, **Sprint** lane. 300 of 300 lines hold all of this, w
 | Choosing the best phone at each moment | Dynamic programming: the cheapest of all possible routes |
 | Turning down the echo of a noise | Learned from the phone that the noise ruined |
 | Bringing back pitches that one phone missed | Blended from every phone that is not disturbed |
-| Finding the biggest repair | The half second where the worst phone is furthest above the clean take |
 | The page | Waveforms, before and after at one press, a real cough to test it with, and saving |
 
 ## Judge it in two minutes
@@ -38,18 +37,19 @@ Code Olympics Winter 2026, **Sprint** lane. 300 of 300 lines hold all of this, w
    to 9. Press `Clean take` and play on: every word is there.
 3. **Ruin it yourself.** Press the waveform of the clean take to choose a moment, then press **Cough on the phone in use**. A real cough lands
    on that phone, and the others hear it 30 times fainter. In about a second the take moves to another phone there. Cough again in the
-   same place and the third one takes over.
-4. **Try your own.** Record ten seconds of talking on two phones, cough next to one of them, and open both files. The page finds the
-   biggest repair by itself. Press **Hear the biggest repair**.
+   same place and the third one takes over. **Undo the coughs** takes them out again.
+4. **Try your own.** Record ten seconds of talking on two phones, cough next to one of them, and open both files. Press
+   the waveform just before the red part, then **Hear before and after**.
 
 ![Each press of the cough button ruins the phone in use, and the clean take moves to another one](docs/cough.gif)
 
 ## What you can do
 
-- Open 2 to 5 sound or video files, from 2 seconds to 5 minutes long. They can start at different times.
+- Open 2 to 5 sound or video files, from 4 seconds to 5 minutes long. They can start at different times, but should share 4 seconds or
+  more. 10 is better.
 - See where each recording was disturbed (red) and which one is used at each moment (its colour in the clean take).
-- See how many noises were left out, and for how many seconds one still stands out because every phone had a different one there.
-- Go straight to the biggest repair, and hear it before and after. Or press a waveform to compare any other place.
+- Press any place in a waveform, then hear the next four seconds before and after: first the noisiest phone there, then the clean take.
+- See where a noise is still left: the clean take is red where every phone was disturbed.
 - Press a name to switch between the clean take and any single recording without losing your place.
 - Save the result as a WAV file. To save a lined-up single recording, press its name, then use the menu of the player.
 
@@ -80,7 +80,7 @@ the quietest one that another recording confirms to within 4 dB, and anything ab
 that does not count: two phones with a cough each would confirm each other.
 
 A covered microphone is quiet too. It is noticed when it is 6 dB quieter than all the others, while those agree and hear nothing louder
-than ordinary talking. With only two phones, it must also be as quiet as in a pause.
+than ordinary talking. With only two phones, it must be 12 dB quieter than the other one, and 6 dB below its normal level.
 
 The clearest phone is the one with the quietest pauses, because it is close and picks up less hiss and echo. The others count as up to
 1 dB noisier. So CoughCut stays on the clearest phone and comes back to it, unless there is a real noise.
@@ -105,19 +105,19 @@ echo alive after the noise has stopped, so it is followed while it fades.
 loudness of all phones that are not disturbed at that moment, while the waves themselves come from the chosen one. Adding the waves
 together would blur them. The pieces overlap, so one fades into the next.
 
-The heavy work runs in a worker ([worker.js](worker.js)), so the page stays responsive. The 19-second example opens in about
-2 seconds on a laptop.
+The heavy work runs in a worker ([worker.js](worker.js)), so the page stays responsive. The 19-second example opens in a few
+seconds on a laptop.
 
 ## How well it works
 
 | Real recordings | Lined up | What CoughCut does |
 |---|---|---|
-| 43 meetings, with noises added | 43 of 43 | Talking goes from 8 dB below a noise to 11 dB above it. Speech recognition hears 39% of the words during a noise, against 35% with a published method |
+| 43 meetings, with noises added | 43 of 43 | Talking goes from 8 dB below a noise to 10 dB above it. Speech recognition hears 39% of the words during a noise, against 36% with a published method |
 | 30 pieces of dinner parties, nothing added | 30 of 30 | Speech recognition hears 51% of the words, against 47% on one device and 45% with the published method |
 | 3 concerts, with noises added | All | Cleaner than the best phone in 11 of 12 cases, by up to 38 dB |
 
 The noises reach the other phones through a simulated room with an echo. The published method is our rebuild of
-[Aziz, Adi and Peleg, 2024](https://arxiv.org/abs/2408.17434). The background score is what Microsoft's DNSMOS model expects listeners to say. The dinners come from a dataset half that was never used
+[Aziz, Adi and Peleg, 2024](https://arxiv.org/abs/2408.17434). The dinners come from a dataset half that was never used
 to choose settings. **[All results, what each step adds, and what did not work](docs/RESULTS.md)**.
 
 ## Every claim and its check
@@ -128,15 +128,16 @@ to choose settings. **[All results, what each step adds, and what did not work](
 | Recordings of something else are refused | 129 of 129 pairs | [test_meetings.mjs](tests/test_meetings.mjs) |
 | Short recordings of something else are refused too | 515 of 516 pairs of 4 seconds | [all results](docs/RESULTS.md#short-recordings) |
 | It also works at dinner parties it was never tuned on | 30 of 30 pieces of dinner parties, usually within 6.6 ms | [test_dinners.mjs](tests/test_dinners.mjs) |
-| The noise is left out | Talking is 10.7 dB above it, instead of 8.1 dB below it | [test_meetings.mjs](tests/test_meetings.mjs) |
+| The noise is turned down in the saved sound | Talking is 10.1 dB above it, instead of 8.1 dB below it | [test_meetings.mjs](tests/test_meetings.mjs) |
 | The cough no longer changes the sentence | "never" 36 of 36 times, instead of 4 | [test_never.py](tests/test_never.py) |
-| The tests notice when a rule is broken | 23 of 23 bugs, put in on purpose, are caught | [test_bugs.mjs](tests/test_bugs.mjs) |
+| The tests notice when a rule is broken | 21 of 21 bugs, put in on purpose, are caught | [test_bugs.mjs](tests/test_bugs.mjs) |
 | More words are heard at real dinner parties, with nothing added | 50.8%, against 47.4% on one device | [test_dinners.mjs](tests/test_dinners.mjs), then [test_words.py](tests/test_words.py) |
-| Words hidden by a noise come back | 39.3% heard, against 35.1% with a published method | [all results](docs/RESULTS.md) |
-| A covered phone is noticed in real meetings | Used 17% of that time with three phones and 33% with two | [test_meetings.mjs](tests/test_meetings.mjs) |
+| Words hidden by a noise come back | 38.8% heard, against 35.6% with a published method | [all results](docs/RESULTS.md) |
+| A covered phone is noticed in real meetings | Used 17% of that time with three phones and 25% with two | [test_meetings.mjs](tests/test_meetings.mjs) |
 | Music is cleaner than on the best phone | In 11 of 12 cases, by up to 38 dB | [test_benchmark.mjs](tests/test_benchmark.mjs) |
 | No other route is cheaper | 10,000 random cases, compared with all 44,695,000 possible routes | [test_reliability.mjs](tests/test_reliability.mjs) |
 | The Fourier transform is right | 1,200 transforms agree with the textbook sum to 8 decimals | [test_reliability.mjs](tests/test_reliability.mjs) |
+| The clean take is closer to the true sound than the best single phone | In 179 of 192 simulated scenes | [test_reliability.mjs](tests/test_reliability.mjs) |
 | Four-second recordings are lined up too | Within 2 ms in 192 of 192 simulated scenes | [test_reliability.mjs](tests/test_reliability.mjs) |
 | Phones that clip or stop are avoided | Under 5% is used | [faults.test.mjs](tests/faults.test.mjs) |
 | The order of the files does not matter | All six orders agree | [faults.test.mjs](tests/faults.test.mjs) |
@@ -144,19 +145,19 @@ to choose settings. **[All results, what each step adds, and what did not work](
 | The page works, also after a cough, a wrong file and a bad one | 17 checks in Chrome, Firefox and WebKit | [browser_test.py](tests/browser_test.py) |
 | It fits in 300 lines | Counted by the organisers' script | [test.yml](.github/workflows/test.yml) |
 
-The tests in Node.js, the 10,000 random cases, the bugs on purpose, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
+The tests in Node.js, the 10,000 random cases and simulated scenes with their quality limits, the bugs on purpose, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
 
 ### Where the 300 lines went
 
 | File | Lines | Job |
 |---|---:|---|
-| [align.js](align.js) | 65 | Find out when each recording started, or refuse it |
-| [repair.js](repair.js) | 68 | Find the noise, choose the cheapest route around it, turn down its echo, and find what was repaired |
-| [spectrum.js](spectrum.js) | 49 | The Fourier transform, loudness, and blending and joining the pieces |
-| [worker.js](worker.js) | 14 | Run those three, and cough on request |
-| [app.js](app.js) | 71 | The page: files, waveforms, comparing, playing |
+| [align.js](align.js) | 63 | Find out when each recording started, or refuse it |
+| [repair.js](repair.js) | 68 | Find the noise, choose the cheapest route around it, and turn down its echo |
+| [spectrum.js](spectrum.js) | 59 | The Fourier transform, loudness, and blending and joining the pieces |
+| [worker.js](worker.js) | 13 | Run those three, and cough on request |
+| [app.js](app.js) | 70 | The page: files, waveforms, comparing, playing |
 | [wav.js](wav.js) | 7 | Write the sound file |
-| [index.html](index.html), [style.css](style.css) | 26 | What you see |
+| [index.html](index.html), [style.css](style.css) | 20 | What you see |
 
 ## Run it yourself
 
@@ -172,13 +173,14 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 |---|---|---|
 | Tests | `npm test` | Node.js 22 or newer |
 | The page itself | `python tests/browser_test.py` | Chrome, `pip install playwright` |
-| Meetings | `node tests/test_meetings.mjs` | ffmpeg, internet, 3 GB of temporary space, about 7 minutes |
+| Meetings | `node tests/test_meetings.mjs` | ffmpeg, internet, 3 GB of temporary space, about 4 minutes |
 | Words in those meetings | `python tests/test_words.py` | the line above, `pip install faster-whisper numpy scipy` |
 | Dinner parties | `node tests/test_dinners.mjs`, then `python tests/test_words.py dinners` | the same |
 | "Now" or "never" | `python tests/test_never.py` | the same |
 | Random cases | `node tests/test_reliability.mjs` | Node.js, about 1 minute |
 | Bugs on purpose | `node tests/test_bugs.mjs` | Node.js, about 1 minute |
 | Concerts | `node tests/test_benchmark.mjs` | ffmpeg, internet |
+| Your own ears | [Blind listening test](https://tushxrtxndon.github.io/CoughCut/tests/test_listening.html) | Headphones, 5 minutes. [How it works](docs/LISTENING.md) |
 
 ## Good to know
 
@@ -193,11 +195,14 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
   They come from [Freesound](https://freesound.org) and are in the public domain (CC0): coughs by Sempoo (123896) and sagetyrtle (63679),
   sneezes by sagetyrtle (54505) and domrodrig (119102), an alarm clock by hookhead (13613) and a knock by payattention (81001).
 - The cough of the button is also by Sempoo (123896).
+- The listening test has 12 pieces of other NOTSOFAR-1 meetings (CC BY 4.0), cut, mixed with those six noises and processed as it says in
+  [LISTENING.md](docs/LISTENING.md).
 - The meeting test downloads NOTSOFAR-1 and noises from [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC). The concert clips
   belong to the authors of [Audio Enhancement from Multiple Crowdsourced Recordings](https://arxiv.org/abs/2408.17434) (Aziz, Adi and
   Peleg, 2024) and are downloaded from their page. The dinner parties are
   [DiPCo](https://huggingface.co/datasets/huckiyang/DiPCo) by Amazon (CDLA-Permissive 1.0). The listening scores come from Microsoft's
-  [DNSMOS](https://github.com/microsoft/DNS-Challenge/tree/master/DNSMOS). None of these are in this repository.
+  [DNSMOS](https://github.com/microsoft/DNS-Challenge/tree/master/DNSMOS). Apart from the pieces of NOTSOFAR-1 named
+  above, none of these are in this repository.
 - The code has the [MIT licence](LICENSE).
 - Written with AI help: Claude wrote the code and tests, and Astra suggested the idea, reviewed the plan and the result, and
   wrote [test_reliability.mjs](tests/test_reliability.mjs).

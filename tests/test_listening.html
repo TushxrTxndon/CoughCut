@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind listening test</title>
+<link rel="stylesheet" href="../style.css">
+<h1>Which one is easier to follow?</h1>
+<p>This takes about 5 minutes. Please use headphones. The sounds come in a random order, and you will not be told which is which.
+Answer what you hear: there are no wrong answers. Nothing is sent: at the end you get one line of text to pass on yourself.</p>
+<main id="main"></main>
+<script type="module">
+// Every listener gets an own random order. The answers name the versions: p = the phone beside the noise,
+// m = the published method ("leaving out the loud ones"), c = CoughCut. How to run it: docs/LISTENING.md
+const CLIPS = 12, main = document.querySelector("#main"), answers = [];
+const shuffle = list => list.map(value => [Math.random(), value]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]);
+const add = (tag, text = "", parent = main) => parent.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
+const player = (file, parent) => Object.assign(add("audio", "", parent), { controls: true, preload: "auto", src: `listening/${file}.m4a` });
+
+/** One of the two versions, never both: whoever has heard the word once would hear it again. */
+function word() {
+  const version = shuffle(["p", "c"])[0];
+  add("h2", "First, one word");
+  player(`0${version}`);
+  const label = add("label", "“… robots will ");
+  const input = label.appendChild(Object.assign(document.createElement("input"), { size: 12, autocomplete: "off", ariaLabel: "The missing word" }));
+  label.append(" be able to provide …”");
+  add("p", "Type the missing word as you hear it, or leave it empty if you cannot tell.");
+  add("button", "Next").onclick = () => {
+    answers.push(`word-${version}=${input.value.trim().toLowerCase().replace(/[^\p{L}']/gu, "") || "?"}`);
+    compare(shuffle(Array.from({ length: CLIPS }, (_, i) => i + 1)));
+  };
+}
+
+function compare([clip, ...rest]) {
+  main.replaceChildren();
+  if (!clip) return finish();
+  const order = shuffle(["p", "m", "c"]), chosen = {};
+  add("h2", `${CLIPS - rest.length} of ${CLIPS}`);
+  add("p", "The same 4.5 seconds, three times. Listen to each of them, as often as you like.");
+  const sounds = order.map((version, i) => { const row = add("p", `${i + 1} `); return player(clip + version, row); });
+  sounds.forEach(sound => { sound.onplay = () => sounds.forEach(other => other === sound || other.pause()); });
+  const next = document.createElement("button");
+  const ready = () => { next.disabled = !(chosen.words && chosen.sound && sounds.every(sound => sound.played.length)); };
+  for (const [key, question] of [["words", "In which one can you follow the talking best?"], ["sound", "Which one is the most pleasant to listen to?"]]) {
+    const group = add("fieldset");
+    add("legend", question, group);
+    [...order, "="].forEach((version, i) => {
+      const label = add("label", "", group);
+      const radio = label.appendChild(Object.assign(document.createElement("input"), { type: "radio", name: key }));
+      radio.onchange = () => { chosen[key] = version; ready(); };
+      label.append(version === "=" ? " No difference" : ` ${i + 1}`);
+    });
+  }
+  next.textContent = "Next";
+  next.onclick = () => { answers.push(`${clip}=${chosen.words}${chosen.sound}`); compare(rest); };
+  main.append(next);
+  ready();
+}
+
+function finish() {
+  add("h2", "Thank you!");
+  add("p", "Please copy this line and send it to whoever asked you:");
+  const result = Object.assign(add("textarea", answers.join(" ")), { readOnly: true, rows: 4, id: "result" });
+  result.style.width = "100%";
+  result.onclick = () => result.select();
+}
+word();
+</script>

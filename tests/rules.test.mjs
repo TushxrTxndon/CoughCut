@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lineUp } from "../align.js";
-import { choose, compare, saved, tone } from "../repair.js";
-import { HOP, MISSING, RATE, splice } from "../spectrum.js";
+import { choose, compare, tone } from "../repair.js";
+import { highest, HOP, RATE, smooth, splice } from "../spectrum.js";
 import { disturb, room, tune } from "./test_room.mjs";
 
 const song = tune(9), clips = room(song, (sound, p) => disturb(sound, "cough", 2 + 2 * p, 0.8, 0.9));
@@ -26,16 +26,6 @@ test("the clean take is never silent while a phone has sound", () => {
   for (let f = 2; f < picks.length - 6; f++) assert.ok(loud(result, f) > 0.1 * loud(take.tracks[picks[f]], f), `silent at ${f / per} s`);
 });
 
-test("finds the three coughs that were left out, and where", () => {
-  const list = saved(take, picks), found = [...list.keys()].filter(f => list[f] > 6 && !(list[f - 1] > 6)).map(f => f / per);
-  assert.equal(found.length, 3, `${found}`);
-  found.forEach((at, k) => assert.ok(Math.abs(at - 2 - 2 * k) < 0.4, `${at}`));
-});
-
-test("a phone that stopped recording does not count as a noise", () =>
-  assert.equal(Math.max(...saved({ extra: [new Float32Array(50), new Float32Array(50).fill(MISSING)] }, new Uint8Array(50))), 0));
-
-test("one loud word beside a phone does not count as a noise", () => {
-  const word = new Float32Array(50).map((_, f) => f > 20 && f < 25 ? 28 : 0); // 0.1 seconds
-  assert.ok(Math.max(...saved({ extra: [new Float32Array(50), word] }, new Uint8Array(50))) < 6);
+test("each cough makes its own phone the noisiest at that moment", () => {
+  for (let k = 0; k < 3; k++) assert.equal(highest(take.extra.map(row => smooth(row, 10)[(2.4 + 2 * k) * per | 0])), k);
 });

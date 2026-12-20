@@ -1,16 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CoughCut</title> <link rel="stylesheet" href="style.css">
-<h1>CoughCut</h1>
-<p>One cough can turn “never” into “now”. Keep the best of every phone. Nothing leaves this computer.</p>
-<label>Open 2 to 5 recordings of your own <input id="files" type="file" accept="audio/*,video/*" multiple></label>
+<h1>CoughCut</h1> <p>One cough can turn “never” into “now”. Keep the best phone. Nothing leaves this computer.</p>
+<label>Open 2 to 5 of your own, 4 s or longer <input id="files" type="file" accept="audio/*,video/*" multiple></label>
 <p id="status" role="status">Loading the example…</p>
-<main id="desk" hidden>
-  <button id="hear">▶ Hear before and after</button>
-  <div id="lanes"></div> <p><audio id="player" controls></audio></p>
-  <button id="cough">Cough on the phone in use</button> <a id="save" download="clean-take.wav">Save the clean take</a>
+<main id="desk" hidden> <button id="hear">▶ Hear before and after</button> <audio id="comparison" autoplay></audio>
+  <div id="lanes"></div> <p><audio id="player" controls style="width: 100%"></audio></p>
+  <button id="cough">Cough on the phone in use</button> <button id="undo">Undo the coughs</button>
+  <a id="save" download="clean-take.wav" href="">Save the clean take</a>
   <p>Press a name to hear it, or a waveform to go there. <b>Red</b> is what the other phones did not hear.</p>
-</main>
-<script type="module" src="app.js"></script>
+</main> <script type="module" src="app.js"></script>
