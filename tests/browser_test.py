@@ -55,7 +55,7 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     check("and then plays the same seconds of the clean take", playing() == 0)
     wait_for("label === '▶ Hear again' && p.paused")
     check("then it stops, ready to play them again", abs(now() - 1) < 0.1)
-    page.locator("#player").evaluate("player => { player.currentTime = player.duration; player.play(); }")
+    page.locator("#player").evaluate("player => { player.currentTime = player.duration - 0.5; player.play(); }")
     wait_for("p.ended")
     page.locator("#hear").click()
     wait_for("label === 'After…' && !p.paused && p.currentTime > 15")

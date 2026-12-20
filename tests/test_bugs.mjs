@@ -53,7 +53,7 @@ function failing([, file, right, wrong], number) {
 
 const results = [], waiting = [...bugs.entries()];
 const worker = async () => { for (let job; (job = waiting.shift());) results[job[0]] = await failing(job[1], job[0]); };
-await Promise.all(Array.from({ length: Math.max(1, availableParallelism() >> 2) }, worker));
+await Promise.all(Array.from({ length: Math.max(2, availableParallelism() >> 2) }, worker));
 rmSync(temporary, { recursive: true });
 bugs.forEach(([name], i) => console.log(`${name.padEnd(54)}${results[i].length ? `caught by "${results[i][0]}"` : "nothing fails"}`));
 const missed = bugs.slice(1).filter((_, i) => !results[i + 1].length).length;
