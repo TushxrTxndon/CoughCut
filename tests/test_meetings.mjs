@@ -130,7 +130,8 @@ for (const [i, meeting] of meetings.entries()) {
   hidden[3].push(covered(talk, base));
   hidden[2].push(covered(talk.slice(0, 2), 0));
   const even = evened(take, picks.length), average = even[0].map((_, t) => (even[0][t] + even[1][t] + even[2][t]) / 3);
-  const versions = { coughcut: final, average, paper: leaveOutLoud(even) };
+  const calm = compare({ ...lined, tracks: talk }), calmPicks = choose(calm); // does it harm recordings that nothing disturbed?
+  const versions = { coughcut: final, average, paper: leaveOutLoud(even), clean: splice(talk, calmPicks, tone(calm, calmPicks), calm) };
   tracks.forEach((track, p) => { versions[`before${p}`] = talk[p]; versions[`device${p}`] = track; });
   for (const [name, sound] of Object.entries(versions)) writeFileSync(join(folder, `${meeting}.${name}.f32`), new Uint8Array(sound.buffer));
   writeFileSync(join(folder, `${meeting}.json`), JSON.stringify({ zero: 120 + zero, from: FROM - zero, to: TO - zero, hits: hits.map(([p, a, b]) => [p, a - zero, b - zero]) }));

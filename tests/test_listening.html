@@ -34,13 +34,17 @@ function word() {
 function compare([clip, ...rest]) {
   main.replaceChildren();
   if (!clip) return finish();
-  const order = shuffle(["p", "m", "c"]), chosen = {};
+  const order = shuffle(["p", "m", "c"]), chosen = {}, heard = new Set();
   add("h2", `${CLIPS - rest.length} of ${CLIPS}`);
   add("p", "The same 4.5 seconds, three times. Listen to each of them, as often as you like.");
   const sounds = order.map((version, i) => { const row = add("p", `${i + 1} `); return player(clip + version, row); });
-  sounds.forEach(sound => { sound.onplay = () => sounds.forEach(other => other === sound || other.pause()); });
+  sounds.forEach(sound => { sound.onplay = () => {
+    sounds.forEach(other => other === sound || other.pause());
+    heard.add(sound);
+    ready();
+  }; });
   const next = document.createElement("button");
-  const ready = () => { next.disabled = !(chosen.words && chosen.sound && sounds.every(sound => sound.played.length)); };
+  const ready = () => { next.disabled = !(chosen.words && chosen.sound && heard.size === 3); };
   for (const [key, question] of [["words", "In which one can you follow the talking best?"], ["sound", "Which one is the most pleasant to listen to?"]]) {
     const group = add("fieldset");
     add("legend", question, group);

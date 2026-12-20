@@ -1,10 +1,10 @@
-import { loudness, mean, median, MISSING, quantile, SILENT, smooth, toDecibels, toPower } from "./spectrum.js";
+import { loudness, mean, median, MISSING, quantile, SILENT, smooth, toPower } from "./spectrum.js";
 
-const AGREE = 4; // decibels within which two recordings confirm each other
-const APART = 6; // decibels below all other phones, for a quarter of a second, that show a covered microphone
-const CHANGE = 20; // cost of changing to another recording at the usual loudness
+// In decibels: two recordings within AGREE confirm each other, a microphone that is APART below all others for a quarter of a
+// second is covered, and a noise that has stopped FADEs this much per frame in a room. Changing phones costs as much as CHANGE
+// decibels of noise in one frame, at the usual loudness.
+const AGREE = 4, APART = 6, FADE = 1.5, CHANGE = 20;
 const NEAR = [-20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20]; // frames around a moment, half a second each way
-const FADE = 1.5; // decibels that a noise fades per frame in a room, after it stops
 
 /**
  * A covered microphone is much quieter than all the others, while those agree and are no louder than ordinary talking.
@@ -84,12 +84,11 @@ export function choose({ extra, calm }) {
 function echoCuts(rows, gains, picks) {
   const echo = rows.map(() => SILENT); // how loud the noise of each other recording is in the one in use
   return Float32Array.from(picks, (pick, f) => {
-    const own = rows[pick];
     rows.forEach((other, i) => {
-      const gap = quantile(NEAR.map(n => own[f + n] - other[f + n] || 0), 0.1);
+      const gap = quantile(NEAR.map(n => rows[pick][f + n] - other[f + n] || 0), 0.1);
       echo[i] = Math.max(echo[i] - FADE, gap + gains[pick] - gains[i] < -12 ? other[f] + gap : SILENT);
     });
-    return toDecibels(Math.max(0.05, 1 - toPower(Math.max(...echo) - own[f])));
+    return 10 * Math.log10(Math.max(0.05, 1 - toPower(Math.max(...echo) - rows[pick][f])));
   });
 }
 

@@ -63,5 +63,5 @@ at known words.
 take. Each writes down the 12 sentences after hearing every sentence once. Count the right bold words out of 9, and the right words in
 sentences 4, 8 and 12, where the clean take should do no harm. With 9 listeners, every recording has three.
 
-**What to report.** The three recordings, the saved clean take, both counts for every listener, the number of likely repairs and the red seconds
-that the page shows, and anything that went wrong.
+**What to report.** The three recordings, the saved clean take, both counts for every listener, where the page still shows red
+in the clean take, and anything that went wrong.

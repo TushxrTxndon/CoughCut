@@ -1,9 +1,10 @@
 import { cut, fft, highest, HOP, loudness, median, RATE, smooth } from "./spectrum.js";
 
-const SURE = 1.55; // a true match beats the next best one by this much (measured on 78 pairs, real and simulated)
-const THIN = 4; // refining uses only sounds below 4 kHz, so a quarter of the samples is enough
-const REACH = 550; // thinned samples to search around the rough match, about 50 ms each way
-const SPREAD = 0.012 * RATE; // samples by which the pieces of a match may disagree: 12 ms
+// A true match beats the next best one by SURE (measured on 78 pairs, real and simulated), and its pieces disagree by less
+// than SPREAD samples, 12 ms.
+const SURE = 1.55, SPREAD = 0.012 * RATE;
+// Refining uses only sounds below 4 kHz, so every THINth sample is enough. It looks REACH of those, 50 ms, each way.
+const THIN = 4, REACH = 550;
 
 /** Every pitch from 100 Hz to 4 kHz counts the same, however loud it is. That gives the sharpest match in time. */
 const evenly = (r, m, hz) => hz > 100 && hz < 4000 ? 1 / (Math.hypot(r, m) + 1e-9) : 0;

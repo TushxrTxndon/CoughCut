@@ -13,7 +13,7 @@ SOURCE = ("https://huggingface.co/datasets/microsoft/NOTSOFAR/resolve/main/bench
           "240825.1_eval_full_with_GT/MTG/")
 MODEL = "https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx"  # DNSMOS P.835, by Microsoft
 SCORES = [[-0.13166888, 1.60915514, -0.39604546], [-0.06766283, 1.11546468, 0.04602535]]  # its curves: background, overall
-VERSIONS = ["device0", "device1", "device2", "average", "paper", "coughcut"] + ([] if DINNERS else ["before0", "before1", "before2"])
+VERSIONS = ["device0", "device1", "device2", "average", "paper", "coughcut"] + ([] if DINNERS else ["before0", "before1", "before2", "clean"])
 FILLERS = {"uh", "um", "mm", "hmm", "mhm", "uhm", "ah", "hm", "eh"}
 model = rater = None
 
@@ -49,22 +49,24 @@ def recognise(job):
 
 
 def compare(spoken, heard):
-    """The number of mistakes (edit distance), and for each spoken word whether it was heard."""
+    """The mistakes as (wrong word, missing word, extra word), and for each spoken word whether it was heard."""
     table = np.zeros((len(spoken) + 1, len(heard) + 1), int)
     table[:, 0], table[0] = range(len(spoken) + 1), range(len(heard) + 1)
     for i, word in enumerate(spoken, 1):
         for j, other in enumerate(heard, 1):
             table[i, j] = min(table[i - 1, j] + 1, table[i, j - 1] + 1, table[i - 1, j - 1] + (word != other))
-    i, j, right = len(spoken), len(heard), [False] * len(spoken)
+    i, j, right, missing = len(spoken), len(heard), [False] * len(spoken), 0
     while i and j:
         if table[i, j] == table[i - 1, j - 1] + (spoken[i - 1] != heard[j - 1]):
             i, j = i - 1, j - 1
             right[i] = spoken[i] == heard[j]
         elif table[i, j] == table[i - 1, j] + 1:
-            i -= 1
+            i, missing = i - 1, missing + 1
         else:
             j -= 1
-    return table[-1, -1], right
+    missing += i  # what is left at the start of the sentence
+    extra = missing + len(heard) - len(spoken)
+    return np.array([table[-1, -1] - missing - extra, missing, extra]), right
 
 
 def spoken_words(meeting, info):
@@ -92,7 +94,7 @@ if __name__ == "__main__":
         urllib.request.urlretrieve(MODEL, FOLDER / "dnsmos.onnx")
     with ProcessPoolExecutor(max(1, os.cpu_count() // 3), initializer=start_model) as pool:
         heard = dict(pool.map(recognise, [(m, v) for m in meetings for v in VERSIONS]))
-    kinds = ["device", "average", "paper", "coughcut"] + ([] if DINNERS else ["before"])
+    kinds = ["device", "average", "paper", "coughcut"] + ([] if DINNERS else ["before", "clean"])
     kept, wrong, total = {}, dict.fromkeys(VERSIONS, 0), 0  # kept[kind] has one list per meeting: was each word heard?
     for meeting in meetings:
         info = json.loads((FOLDER / f"{meeting}.json").read_text())
@@ -102,22 +104,26 @@ if __name__ == "__main__":
             kept.setdefault(kind, []).append([])
         for version in VERSIONS:
             count, right = compare([w[2] for w in timed], heard[meeting, version][0])
-            wrong[version] += count
+            wrong[version] = wrong[version] + count
             for device, start, end in info["hits"]:
                 if version[-1].isdigit() and int(version[-1]) != device:
                     continue  # for single devices, only look at the one beside the noise
                 kept[version.rstrip("012")][-1] += [ok for (a, b, _), ok in zip(timed, right) if a < end and b > start]
     names = dict(device="one device (average of three)" if DINNERS else "the device beside the noise", average="average of all three", paper="leaving out the loud ones",
-                 coughcut="CoughCut", before="that device, without the noise")
+                 coughcut="CoughCut", before="that device, without the noise", clean="CoughCut, without the noise")
     print(f"{len(meetings)} {'pieces of dinners' if DINNERS else 'meetings'}, {total} spoken words" + ("" if DINNERS else f", {sum(map(len, kept['coughcut']))} of them during a noise") + "\n")
     print(f"{'':32}{'words heard' if DINNERS else 'words heard during a noise':26}   words wrong overall   background, 1 to 5   whole sound, 1 to 5")
     for kind in kinds:
         versions = [v for v in VERSIONS if v.rstrip("012") == kind]
         score = np.mean([heard[m, v][1] for m in meetings for v in versions], 0)
-        best = min(wrong[v] for v in versions) / total
+        best = min(wrong[v].sum() for v in versions) / total
         print(f"{names[kind]:32}{np.mean(sum(kept[kind], [])):26.1%}{best:22.1%}{score[0]:21.2f}{score[1]:22.2f}")
     print("\nThe three devices count together, except in 'words wrong overall', which takes the best of them.")
-    for other in ("device", "average", "paper"):
-        gains = [np.mean(ours) - np.mean(theirs) for ours, theirs in zip(kept["coughcut"], kept[other]) if ours]
+    print("\nOf 100 spoken words:              replaced   missing   added   (the three devices: their average)")
+    for kind in kinds:
+        share = 100 * np.mean([wrong[v] for v in VERSIONS if v.rstrip("012") == kind], 0) / total
+        print(f"{names[kind]:32}{share[0]:10.1f}{share[1]:10.1f}{share[2]:8.1f}")
+    for mine, other in [("coughcut", "device"), ("coughcut", "average"), ("coughcut", "paper")] + ([] if DINNERS else [("clean", "before")]):
+        gains = [np.mean(ours) - np.mean(theirs) for ours, theirs in zip(kept[mine], kept[other]) if ours]
         better, worse = sum(g > 0 for g in gains), sum(g < 0 for g in gains)
-        print(f"CoughCut against {names[other]}: {average_gain(gains)}, better in {better} and worse in {worse}")
+        print(f"{names[mine]}, against {names[other]}: {average_gain(gains)}, better in {better} and worse in {worse}")

@@ -59,15 +59,38 @@ Blending was added after that. This is the current version, on the same meetings
 
 | Sound | Words heard during a noise | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| The device beside the noise | 28.2% | 64.0% | 1.56 | 1.37 |
-| Average of all three | 31.9% | 65.6% | 1.24 | 1.18 |
-| Leaving out the loud ones | 35.6% | 62.3% | 1.65 | 1.38 |
-| **CoughCut** | **38.8%** | 62.3% | **2.22** | **1.80** |
-| That device, without the noise | 52.6% | 50.7% | 2.68 | 2.08 |
+| The device beside the noise | 28.6% | 63.5% | 1.56 | 1.37 |
+| Average of all three | 32.0% | 65.9% | 1.24 | 1.18 |
+| Leaving out the loud ones | 35.4% | 62.9% | 1.65 | 1.38 |
+| **CoughCut** | **39.2%** | **61.7%** | **2.22** | **1.80** |
+| That device, without the noise | 52.5% | 50.9% | 2.68 | 2.08 |
 
-Per meeting, CoughCut hears 3.5 points more words during a noise than "leaving out the loud ones" (95% range 1.0 to 6.1), 7.5 more than
-the average of all three (5.0 to 9.9) and 11.3 more than the device beside the noise (8.4 to 14.3). Over the whole recording it gets as many
-words wrong as "leaving out the loud ones".
+Per meeting, CoughCut hears 4.1 points more words during a noise than "leaving out the loud ones" (95% range 1.5 to 6.8, better in 29
+meetings and worse in 13), 7.7 more than the average of all three (5.3 to 10.0) and 11.4 more than the device beside the noise (8.7 to 14.1).
+
+"Words wrong" adds up three kinds of mistakes. For every 100 words that were spoken:
+
+| Sound | Replaced by another word | Missing | Added, but never said |
+|---|---:|---:|---:|
+| The device beside the noise | 26.4 | 34.5 | 4.2 |
+| Average of all three | 29.6 | 31.8 | 4.6 |
+| Leaving out the loud ones | 25.7 | 33.1 | **4.1** |
+| **CoughCut** | **24.1** | **31.7** | 5.9 |
+
+### Does it harm recordings that nothing disturbed?
+
+Hardly. The same 43 meetings went through CoughCut once more, without the added noises. The words are counted in the same moments as above:
+
+| Sound | Words heard | Words wrong | Background | Overall sound |
+|---|---:|---:|---:|---:|
+| One device (average of three) | 52.5% | **50.9%** | 2.68 | 2.08 |
+| CoughCut | 52.3% | 53.1% | **2.91** | **2.13** |
+
+It hears as many words as the devices themselves: 0.5 points fewer per meeting (95% range 2.4 fewer to 1.4 more), better in 20 meetings and worse
+in 19. Over the whole recording it makes 53 mistakes per 100 words, and the devices 52 on average (51 the best one, which is only known
+afterwards). It misses fewer words (28 instead of 31) and adds or replaces more (25 instead of 21).
+
+### Older comparisons
 
 When blending was added, it was also compared with the version just before it: 39.3% of the words instead of 34.8%, 4.9 points more per
 meeting (2.8 to 7.1).
@@ -87,15 +110,26 @@ other, cutlery and music. This is the evaluation half of the dataset. Settings w
 
 | Sound | Words heard | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| One device (average of three) | 47.4% | **74.5%** | 1.55 | **1.40** |
-| Average of all three | 47.8% | 77.1% | 1.34 | 1.24 |
-| Leaving out the loud ones | 45.1% | 78.3% | **1.61** | 1.38 |
-| **CoughCut** | **50.8%** | 76.1% | 1.50 | 1.37 |
+| One device (average of three) | 46.4% | **76.2%** | 1.55 | **1.40** |
+| Average of all three | 47.7% | 79.3% | 1.34 | 1.24 |
+| Leaving out the loud ones | 45.1% | 81.1% | **1.61** | 1.38 |
+| **CoughCut** | **51.1%** | 76.4% | 1.50 | 1.37 |
+
+"Words wrong" adds up three kinds of mistakes. For every 100 words that were spoken:
+
+| Sound | Replaced by another word | Missing | Added, but never said |
+|---|---:|---:|---:|
+| One device (average of three) | 36.8 | 16.8 | **23.4** |
+| Average of all three | 37.4 | **15.0** | 26.9 |
+| Leaving out the loud ones | 38.0 | 17.0 | 26.2 |
+| **CoughCut** | **32.2** | 16.7 | 27.5 |
+
+So more words come out right, and as many get lost. But the recogniser also writes down more words that the sentences of the dataset do not have.
+Together that makes as many mistakes as the best device, which is only known afterwards.
 
 All 30 pieces were lined up, usually within 6.6 ms and at most 32 ms. Sound needs 3 ms per metre, so part of that is the size of the room.
-Per piece, CoughCut hears 2.8 points more words than one device (95% range 0.3 to 5.3), 3.0 more than the average of all three (0.3 to 5.7)
-and 5.3 more than "leaving out the loud ones" (2.2 to 8.7). It also writes down more words that were not said, so over everything it makes
-slightly more mistakes than the best device, and the background is about the same. Before it blended phones it heard 45.6% of the words.
+Per piece, CoughCut hears 4.2 points more words than one device (95% range 1.4 to 7.0), 3.5 more than the average of all three (1.0 to 6.1)
+and 6.0 more than "leaving out the loud ones" (2.8 to 9.3). The background is about the same. Before it blended phones it heard 45.6% of the words.
 
 ## Short recordings
 
@@ -135,6 +169,52 @@ The limit of 12 ms was chosen on these same pieces.
 The scenes are random notes, with noises at known places. The clean take loses mostly with two phones when one of them is covered: it wins
 15 of those 24 scenes, and won 10 before the limits for covered phones were changed. GitHub runs both batches after every change. They fail
 below 94 of 96 scenes lined up, 85 of 96 better than the best phone, or 23 of 24 refused.
+
+### 1,056 other scenes
+
+`node tests/test_many.mjs`
+
+Those two batches were looked at while CoughCut was made. So this runs eleven more that were not used to
+choose anything: seeds 1 to 11, every second one harder.
+
+| Phones | What is wrong | Scenes | Within 2 ms | Better than the best phone | Gain: middle | Worst 5% below | Worst |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 2 | A noise beside each in turn, which no other phone hears | 132 | 132 | 132 | 17.6 dB | 13.2 dB | 9.6 dB |
+| 2 | ... which the other hears 15 dB quieter | 132 | 132 | 132 | 14.5 dB | 8.0 dB | 7.0 dB |
+| 2 | ... which the other hears 6 dB quieter | 132 | 132 | 130 | 1.2 dB | 0.5 dB | -0.6 dB |
+| 2 | No noise, but each is covered in turn | 132 | 132 | **85** | 2.3 dB | -8.4 dB | -16.4 dB |
+| 3 | A noise beside each in turn, which no other phone hears | 132 | 132 | 132 | 14.7 dB | 10.7 dB | 9.0 dB |
+| 3 | ... which the others hear 15 dB quieter | 132 | 132 | 132 | 12.3 dB | 6.9 dB | 6.1 dB |
+| 3 | ... which the others hear 6 dB quieter | 132 | 132 | 100 | 0.7 dB | -0.7 dB | -1.0 dB |
+| 3 | No noise, but each is covered in turn | 132 | 132 | 131 | 12.0 dB | 3.0 dB | -0.2 dB |
+| | **All** | **1,056** | **1,056** | **974 (92%)** | 11.2 dB | -0.5 dB | -16.4 dB |
+
+263 of 264 unrelated or silent recordings were refused. Every scene is four seconds of random notes, made by the same program, so these are
+many cases of eight situations, not 1,056 kinds of recordings. The script prints the command that repeats each of the worst scenes, for example
+`node tests/test_reliability.mjs --seed=8 --challenge --case=9`.
+
+**What did not work.** The weak spot is a covered microphone with only two phones. A better rule for it seemed easy: a phone is covered when it drops
+6 dB below its *own* usual level while the other one does not rise. On 48 simulated scenes of that kind it won 40 instead of 35. But on the real
+meetings, a noise in a pause looks just like that. Time on a covered device fell from 23.6% to 18.7%, but time beside a noise rose from 8.5% to 11.5%
+(all pairs of devices). Coughs are more common than hands over microphones, so the old rule stays. Three phones do not have this problem.
+
+## Speed
+
+`python tests/test_speed.py`
+
+From choosing the files until the clean take can be played and saved: reading them, lining up, repairing, drawing and writing the WAV file. Chrome 159,
+Windows 11, 12 cores, plugged in, with a new page for each run. The middle of five runs, or of three for 5 minutes. In brackets, the most memory
+that the page needed.
+
+| Length of each recording | 2 phones | 3 phones | 5 phones |
+|---|---:|---:|---:|
+| 10 seconds | 1.0 s (274 MB) | 1.7 s (291 MB) | 2.6 s (296 MB) |
+| 30 seconds | 2.9 s (314 MB) | 4.3 s (349 MB) | 6.4 s (392 MB) |
+| 1 minute | 4.7 s (384 MB) | 6.7 s (437 MB) | 11.0 s (517 MB) |
+| 5 minutes, the longest allowed | 23.1 s (956 MB) | 32.7 s (1.2 GB) | 52.2 s (1.5 GB) |
+
+Opening the page takes 2.4 to 3.0 seconds until the first example is ready. Saving needs no time of its own, because the file is already made. A laptop on
+battery can be several times slower. Phones were not measured.
 
 ## When it works, and when it does not
 

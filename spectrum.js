@@ -20,7 +20,6 @@ export const highest = list => list.indexOf(Math.max(...list));
 export const smooth = (row, reach) => row.map((_, i) => mean(row.slice(Math.max(0, i - reach), i + reach + 1)));
 
 export const toPower = decibels => 10 ** (decibels / 10);
-export const toDecibels = power => 10 * Math.log10(power);
 
 const tables = {}; // cosines and sines for each size of transform, worked out once
 
@@ -58,7 +57,7 @@ export function loudness(samples, hop = HOP) {
   const rows = EDGES.slice(1).map(() => new Float32Array(Math.ceil(samples.length / hop)));
   for (let frame = 0; frame < rows[0].length; frame++) {
     const [re, im] = fft(cut(samples, frame * hop, SIZE, SIZE / 2)), power = re.map((v, i) => v * v + im[i] * im[i]);
-    rows.forEach((row, b) => { row[frame] = toDecibels(mean(power.subarray(EDGES[b], EDGES[b + 1])) + 1e-6); });
+    rows.forEach((row, b) => { row[frame] = 10 * Math.log10(mean(power.subarray(EDGES[b], EDGES[b + 1])) + 1e-6); });
   }
   return rows;
 }

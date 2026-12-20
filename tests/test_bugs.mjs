@@ -25,7 +25,7 @@ const bugs = [ // [what is broken, file, right, wrong]
   ["Changes phones in the middle of a word", "repair.js", "Math.max(0.5, 10 ** ((calm[f] - usual) / 40))", "1"],
   ["Chooses each moment on its own, not the whole route", "repair.js", "i = cameFrom[f--][i]", "f--, i = lowest()"],
   ["Leaves the echo of a noise in", "repair.js", "gains[i] < -12", "gains[i] < -1e9"],
-  ["Turns the talking down together with the echo", "repair.js", "toPower(Math.max(...echo) - own[f])", "1"],
+  ["Turns the talking down together with the echo", "repair.js", "toPower(Math.max(...echo) - rows[pick][f])", "1"],
   ["Blends in a phone that has a noise", "spectrum.js", "extra?.[i][f] < NOISY", "extra"],
   ["Never blends the phones", "spectrum.js", "extra?.[i][f] < NOISY", "false"],
   ["Joins pieces without overlapping them", "spectrum.js", "v * WINDOW[i] / SIZE", "v / SIZE"],

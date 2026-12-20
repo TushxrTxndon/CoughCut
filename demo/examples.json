@@ -1,0 +1,12 @@
+[
+  { "title": "A cough on one word", "files": ["phone-A", "phone-B", "phone-C"], "at": 0,
+    "sentence": "Can you hear it? “Robots will ___ be able to provide the same level of care …”", "word": "never" },
+  { "title": "A sneeze over two words", "files": ["phone-A", "phone-B", "phone-C"], "at": 2.7,
+    "sentence": "Can you hear it? “… the same level of care as a ___ or doctor.”", "word": "human nurse" },
+  { "title": "A hand over the microphone", "files": ["mall-A", "mall-B", "mall-C"], "at": 4.6,
+    "sentence": "Can you hear it? “At the mall, pets are ___.”", "word": "not allowed" },
+  { "title": "A real dinner party, nothing added", "files": ["dinner-A", "dinner-B", "dinner-C"], "at": 2.2,
+    "sentence": "Can you hear it? “If you see people bursting ___, you can actually take a picture …”", "word": "firecrackers" },
+  { "title": "Too hard: every phone hears the alarm", "files": ["exam-A", "exam-B", "exam-C"], "at": 7.5,
+    "sentence": "Can you hear it? “… stating from the very beginning that they will ___.”", "word": "not be cheating (the alarm stays in)" }
+]

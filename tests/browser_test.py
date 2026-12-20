@@ -27,8 +27,7 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     status, save = page.locator("#status"), page.locator("#save")
-    label = lambda: page.locator("#hear").inner_text()
-    wait_for = lambda test: page.wait_for_function("() => { const p = document.querySelector('#player'), c = document.querySelector('#comparison'), label = document.querySelector('#hear').textContent; return " + test + "; }", timeout=15000)
+    wait_for = lambda test: page.wait_for_function("() => { const p = document.querySelector('#player'), c = document.querySelector('#comparison'); return " + test + "; }", timeout=15000)
     playing = lambda: page.evaluate("[...document.querySelectorAll('.lane > button')].findIndex(b => b.ariaPressed === 'true')")
     now = lambda: page.locator("#player").evaluate("player => player.currentTime")
     COLOURS = {(11, 122, 117): 1, (199, 119, 0): 2, (112, 72, 182): 3, (217, 45, 32): "noise"}
@@ -66,15 +65,19 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         press()
         page.wait_for_function("old => document.querySelector('#save').href !== old", arg=before, timeout=30000)
 
-    page.wait_for_selector("#desk:not([hidden])", timeout=60000)
-    check("the example opens by itself, matched and clean", status.inner_text() == "3 phones matched." and noise_left() < 0.03)
-    check("it starts just before the word that the cough changed", now() == 0 and label() == "▶ Hear before and after")
+    page.wait_for_selector("#desk:not([inert])", timeout=60000)
+    check("the example opens by itself, matched and clean", status.inner_text().startswith("3 phones matched. Can you hear it? “Robots will ___ be able") and noise_left() < 0.03)
+    check("it starts just before the word that the cough changed", now() == 0)
     check("the take leaves the phone with the cough", phone_at(1) == 1 and phone_at(2.3) == 3 and phone_at(5) == 1)
     page.locator("#hear").click()
-    wait_for("label === 'Before…' && !c.paused && c.currentTime > 0.1")
-    wait_for("label === 'After…' && !c.paused")
-    wait_for("label === '▶ Hear before and after' && c.paused")
-    check("one press plays before and after, and then stops", 7.9 < page.locator("#comparison").evaluate("c => c.duration") < 8.1)
+    wait_for("!c.paused && c.currentTime > 0.3")
+    check("while the noisy phone plays, its name is marked and the word stays hidden", playing() == 1 and "___" in status.inner_text())
+    wait_for("!c.paused && c.currentTime > 4.3")
+    check("then the clean take is marked", playing() == 0 and "___" in status.inner_text())
+    wait_for("c.ended")
+    page.wait_for_timeout(300)
+    check("the word appears when both have been heard", "Robots will never be able" in status.inner_text())
+    check("that was four seconds of each", 7.9 < page.locator("#comparison").evaluate("c => c.duration") < 8.1)
     check("before is the phone with the cough, after is the clean take", compared(0) == [1, 0])
     page.locator("#hear").click()
     wait_for("!c.paused")
@@ -92,6 +95,9 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     page.locator(".lane:nth-child(1) canvas").click(position={"x": 400, "y": 20})
     seconds = now()
     check("pressing a waveform moves the player there", 5 < seconds < 15)
+    page.locator(".lane:nth-child(3) canvas").click(position={"x": 400, "y": 20})
+    check("and plays the recording that it belongs to", playing() == 2 and abs(now() - seconds) < 0.1)
+    page.locator(".lane:nth-child(1) > button").click()
     ruined = phone_at(seconds + 0.1)
     change(page.locator("#cough").click)
     check("after a cough beside the phone in use, another phone is used", phone_at(seconds + 0.1) not in (ruined, "noise") and noise_left() < 0.04)
@@ -113,13 +119,26 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         page.set_input_files("#files", files)
         page.wait_for_function("text => document.querySelector('#status').textContent.includes(text)", arg=message, timeout=15000)
         check(name, True)
+        check("nothing of the last recordings can be pressed or saved then", page.locator("#desk").get_attribute("inert") is not None)
+    for title, phone, word in [("A sneeze over two words", 2, "human nurse"), ("A hand over the microphone", 1, "not allowed"),
+                               ("A real dinner party, nothing added", 2, "firecrackers"), ("Too hard: every phone hears the alarm", 1, "___")]:
+        page.select_option("#example", label=title)
+        page.wait_for_selector("#desk:not([inert])", timeout=60000)
+        page.locator("#hear").click()
+        wait_for("!c.paused && c.currentTime > 0.3 && c.currentTime < 4")
+        check(f"example: {title}", playing() == phone and word not in status.inner_text().replace("___", "" if word != "___" else "?"))
+    for title in ["A cough on one word", "A hand over the microphone", "A sneeze over two words"]:
+        page.select_option("#example", label=title)  # faster than they can be worked out
+    page.wait_for_selector("#desk:not([inert])", timeout=60000)
+    page.wait_for_timeout(3000)
+    check("after quick changes, the last one chosen is shown", "level of care as a ___" in status.inner_text() and "phone-A" in page.locator(".lane:nth-child(2)").inner_text())
     check("no errors on the page", not problems)
     quick = browser.new_page()  # someone opens their own files before the example has arrived
     waiting = []
     quick.route("**/phone-C.m4a", lambda route: waiting.append(route))
     quick.goto(f"http://127.0.0.1:{server.server_port}/")
     quick.set_input_files("#files", [demo, ROOT / "demo" / "phone-B.m4a"])
-    quick.wait_for_selector("#desk:not([hidden])", timeout=15000)
+    quick.wait_for_selector("#desk:not([inert])", timeout=15000)
     waiting[0].continue_()
     quick.wait_for_timeout(3000)  # long enough for the example to take over, if it were going to
     check("the example never replaces your own files", quick.locator("#status").inner_text().startswith("2 phones"))
@@ -131,10 +150,11 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
     blind.get_by_role("textbox").fill("Never!")
     blind.get_by_role("button", name="Next").click()
     for _ in range(12):
+        for group in blind.locator("fieldset").all():  # answering first and listening later must work too
+            group.get_by_role("radio").first.check()
+        assert blind.get_by_role("button", name="Next").is_disabled()
         blind.evaluate("""async () => { for (const sound of document.querySelectorAll("audio")) {
             sound.muted = true; await sound.play(); await new Promise(done => setTimeout(done, 150)); } }""")
-        for group in blind.locator("fieldset").all():
-            group.get_by_role("radio").first.check()
         blind.get_by_role("button", name="Next").click()
     answers = blind.locator("#result").input_value().split()
     check("the blind listening test gives one answer for each of its 12 sounds", len(answers) == 13 and answers[0][6:] == "=never"
