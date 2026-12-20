@@ -5,9 +5,9 @@ const WINDOW = new Float64Array(SIZE).map((_, i) => Math.sin(Math.PI * (i + 0.5)
 const EDGES = Array.from({ length: 25 }, (_, i) => Math.max(6 + i, Math.round(6 * 62 ** (i / 24))));
 const BAND = Array.from({ length: SIZE }, (_, i) => EDGES.slice(1, 24).filter(e => e <= Math.min(i, SIZE - i)).length);
 
-// In decibels: nothing was recorded (loudness() adds 1e-6, so it goes no lower), a level above normal that counts as a noise,
+// In decibels: nothing was recorded (loudness() adds 1e-8, so it goes no lower), a level above normal that counts as a noise,
 // and the cost of a moment that one recording did not capture while another one did.
-export const SILENT = -60, NOISY = 5, MISSING = 60;
+export const SILENT = -80, NOISY = 5, MISSING = 60;
 
 export const mean = list => list.reduce((sum, v) => sum + v, 0) / list.length;
 export const quantile = (list, share) => Float64Array.from(list).sort()[list.length * share | 0];
@@ -57,7 +57,7 @@ export function loudness(samples, hop = HOP) {
   const rows = EDGES.slice(1).map(() => new Float32Array(Math.ceil(samples.length / hop)));
   for (let frame = 0; frame < rows[0].length; frame++) {
     const [re, im] = fft(cut(samples, frame * hop, SIZE, SIZE / 2)), power = re.map((v, i) => v * v + im[i] * im[i]);
-    rows.forEach((row, b) => { row[frame] = 10 * Math.log10(mean(power.subarray(EDGES[b], EDGES[b + 1])) + 1e-6); });
+    rows.forEach((row, b) => { row[frame] = 10 * Math.log10(mean(power.subarray(EDGES[b], EDGES[b + 1])) + 1e-8); });
   }
   return rows;
 }

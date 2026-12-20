@@ -1,12 +1,12 @@
-<!DOCTYPE html> <html lang="en">
-<meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CoughCut</title> <link rel="stylesheet" href="style.css">
-<h1>CoughCut</h1> <p>Several phones, different noises, one clear recording of a talk or show. Nothing is uploaded.</p>
+<!DOCTYPE html> <html lang="en"> <meta charset="utf-8"> <title>CoughCut</title> <link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1"> <script type="module" src="app.js"></script>
+<h1>CoughCut</h1> <h2>A cough, crying baby or alarm in your recording? Another phone nearby may have a clean copy.</h2>
+<p>Open what 2 to 5 phones recorded at the same talk, class, wedding or concert, and save one clean sound. It works for
+  sneezes, barking, clapping, sirens and any other noise that was much louder on one phone. Nothing is uploaded.</p>
 <label>Example <select id="example" autocomplete="off"></select></label>
 <label>or 2 to 5 of your own <input id="files" type="file" accept="audio/*,video/*" multiple></label>
 <p id="status" role="status">Loading the example…</p>
 <main id="desk" inert> <button id="hear">▶ Hear before and after</button> <audio id="comparison" autoplay></audio>
-  <div id="lanes"></div> <p><audio id="player" controls style="width: 100%"></audio></p>
-  <button id="cough">Cough on the phone in use</button> <button id="undo">Undo the coughs</button>
-  <a id="save" download="clean-take.wav" href="">Save</a> <b>Red</b> is a noise that the other phones did not hear.
-</main> <script type="module" src="app.js"></script>
+  <div id="lanes"></div> <b>Red</b> is a ruined part. <p><audio id="player" controls style="width: 100%"></audio></p>
+  <label>Try a <select id="noise"><option>cough<option>sneeze<option>baby<option>dog<option>alarm</select></label>
+  <button id="ruin">beside the phone you hear</button> <button id="undo">Undo</button> <a id="save">Save WAV</a> </main>

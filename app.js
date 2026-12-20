@@ -1,10 +1,11 @@
 import { highest, HOP, mean, MISSING, NOISY, RATE, smooth } from "./spectrum.js";
 import { loudest, toWav } from "./wav.js";
 
-const FRAMES = RATE / HOP, HALF = 4; // frames per second, seconds in each half of a comparison
-const $ = id => document.getElementById(id), player = $("player"), comparison = $("comparison");
+// HALF: the seconds in each half of a comparison
+const $ = id => document.getElementById(id), player = $("player"), comparison = $("comparison"), HALF = 4;
 const colours = getComputedStyle(document.body), examples = await (await fetch("demo/examples.json")).json();
-let worker, take, sounds, opened; // take: the last answer of the worker, sounds: one for each lane, as a file
+// take: the last answer of the worker, sounds: one for each lane, as a file, heard: the lane in the player, 0 is the clean take
+let worker, take, sounds, opened, heard;
 
 /** Every problem ends up here, also those in the worker, where browsers put "Uncaught Error: " first. */
 const report = ({ message }) => { $("status").textContent = message.replace(/^.*Error: /, ""); };
@@ -17,7 +18,7 @@ async function decode(file, min) {
 }
 
 /** Files can still be on their way. An example has a sentence and the word to listen for, and all of them can start at a second. */
-async function open(files, { at, sentence = "", word } = {}) {
+async function open(files, { at, heard, sentence = "", word } = {}) {
   opened = { files, sentence, word };
   $("status").textContent = "Lining up the recordings…";
   $("desk").inert = true; // nothing of the last recordings can be pressed or saved any more
@@ -26,20 +27,20 @@ async function open(files, { at, sentence = "", word } = {}) {
   const own = worker = Object.assign(new Worker("worker.js", { type: "module" }), { onmessage: show, onerror: report });
   if (files.length < 2 || files.length > 5) throw new Error("Choose 2 to 5 recordings of the same moment.");
   // Does nothing if other files were opened in the meantime.
-  own.postMessage({ clips: await Promise.all(files.map(async file => decode(await file, 4))), at });
+  own.postMessage({ clips: await Promise.all(files.map(async file => decode(await file, 4))), at, heard });
 }
 
 /** Show a new clean take. */
 function show({ data }) {
-  const { tracks, matches, start, picks, result, at = 0 } = take = data;
+  const { tracks, matches, start, picks, result, at = 0, heard: index = 0 } = take = data;
   sounds?.forEach(URL.revokeObjectURL);
   sounds = [result, ...tracks].map(samples => URL.createObjectURL(toWav(samples)));
-  $("save").href = sounds[0];
+  Object.assign($("save"), { href: sounds[0], download: "clean-take.wav" });
   $("desk").inert = false;
   const names = matches.map(({ name, offset }) => `${name}, starts at ${((-offset - start) / RATE).toFixed(2)} s`);
   const phones = tracks.map((track, i) => lane(i + 1, names[i], track, () => i));
   $("lanes").replaceChildren(lane(0, "Clean take", result, f => picks[f]), ...phones);
-  listen(0, at);
+  listen(index, at);
 }
 
 const element = (tag, properties) => Object.assign(document.createElement(tag), properties);
@@ -62,7 +63,7 @@ function lane(index, name, samples, phoneAt) {
 
 /** Change which sound is in the player, without losing the place. */
 function listen(index, at = player.currentTime) {
-  Object.assign(player, { autoplay: !player.paused, src: sounds[index], currentTime: at });
+  Object.assign(player, { autoplay: !player.paused, src: sounds[heard = index], currentTime: at });
   mark(index);
 }
 
@@ -74,25 +75,29 @@ function mark(index, word = "___") {
 
 /** Play the noisiest phone for the next few seconds, and then the same seconds of the clean take. */
 $("hear").onclick = () => {
-  const at = Math.max(0, Math.min(player.currentTime, take.result.length / RATE - HALF));
+  const at = player.currentTime = Math.max(0, Math.min(player.currentTime, take.result.length / RATE - HALF));
   const part = (row, rate) => row.subarray(at * rate, (at + HALF) * rate);
   // The loudest half second decides, so a long cough counts for more than a click. A phone that stopped has no noise.
-  const noise = row => Math.max(...smooth(part(row, FRAMES).map(level => level < MISSING ? level : 0), 10));
+  const noise = row => Math.max(...smooth(part(row, RATE / HOP).map(level => level < MISSING ? level : 0), 10));
   const noisiest = highest(take.extra.map(noise));
   const both = [...part(take.tracks[noisiest], RATE), ...part(take.result, RATE)];
   player.pause();
   comparison.ontimeupdate = () => mark(comparison.currentTime < HALF ? noisiest + 1 : 0);
   sounds.push(comparison.src = URL.createObjectURL(toWav(Float32Array.from(both)))); // it plays by itself
 };
-comparison.onended = () => mark(0, opened.word);
+comparison.onended = () => { listen(0); mark(0, opened.word); };
 player.onplay = player.onloadstart = () => comparison.pause(); // so only one of them sounds
+
+/** The playhead is a line through all waveforms. A comparison plays the same seconds twice, from where the player stands. */
+const place = () => player.currentTime + (comparison.paused ? 0 : comparison.currentTime % HALF);
+setInterval(() => $("lanes").style.setProperty("--at", `${100 * place() / (player.duration || 1)}%`), 30);
 
 const load = async name => new File([await (await fetch(`demo/${name}.m4a`)).blob()], name);
 const openExample = example => open(example.files.map(load), example).catch(report);
 $("example").append(...examples.map(({ title }) => new Option(title)));
 $("example").onchange = () => openExample(examples[$("example").selectedIndex]);
 $("files").onchange = event => open([...event.target.files]).catch(report);
-const cough = load("cough").then(file => decode(file, 1)); // a real one
-$("cough").onclick = async () => worker.postMessage({ noise: await cough, at: player.currentTime });
-$("undo").onclick = () => open(opened.files, { ...opened, at: player.currentTime }).catch(report);
+const ruin = async at => worker.postMessage({ at, heard, noise: await decode(await load($("noise").value), 1) });
+$("ruin").onclick = () => ruin(player.currentTime).catch(report);
+$("undo").onclick = () => open(opened.files, { ...opened, at: player.currentTime, heard }).catch(report);
 openExample(examples[0]);

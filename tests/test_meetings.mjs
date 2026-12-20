@@ -1,5 +1,6 @@
 // Measures CoughCut on 43 real meetings, each recorded by three separate devices on the table.
 // Run: node tests/test_meetings.mjs     It needs ffmpeg, downloads about 200 MB the first time and takes about 4 minutes.
+//      node tests/test_meetings.mjs other    uses six other kinds of noise, such as a crying baby and a barking dog.
 // Then: python tests/test_words.py      counts how many spoken words survive, with speech recognition.
 // The meetings are from NOTSOFAR-1 (Microsoft, CC BY 4.0), the noises from ESC-50 (CC BY-NC). Neither is in this repository.
 import { execFile, execFileSync } from "node:child_process";
@@ -41,10 +42,11 @@ async function load(meeting, device) {
 }
 
 const loudness = samples => Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length), LENGTH = Math.round(1.1 * RATE);
-/** The loudest 1.1 seconds of six coughs, sneezes, knocks, claps, alarms and bursts of typing each, at equal loudness. */
+const other = process.argv.includes("other"), kinds = other ? ["crying_baby", "dog", "laughing", "glass_breaking", "car_horn", "siren"]
+  : ["coughing", "sneezing", "door_wood_knock", "clapping", "clock_alarm", "keyboard_typing"];
+/** The loudest 1.1 seconds of six noises of each kind, at equal loudness. */
 async function loadNoises() {
   const rows = readFileSync(await download(`${NOISES}meta/esc50.csv`, "esc50.csv"), "utf8").split("\n").map(row => row.split(","));
-  const kinds = ["coughing", "sneezing", "door_wood_knock", "clapping", "clock_alarm", "keyboard_typing"];
   const names = kinds.flatMap(kind => rows.filter(row => row[3] === kind).slice(0, 6).map(row => row[0]));
   return Promise.all(names.map(async name => {
     const sound = read("-i", await download(`${NOISES}audio/${name}`, name));
@@ -74,11 +76,11 @@ function makeNoise(clips, noises, meeting) {
   const talking = clips.map(({ samples }, p) => Array.from({ length: 70 }, (_, i) => (FROM - starts[p] + i / 2) * RATE)
     .map(at => loudness(samples.subarray(at, at + RATE / 2))).sort((a, b) => a - b)[49]);
   for (let at = FROM + 1, k = 0; at < TO - 1.1; at += 2.4, k++) {
-    const noise = noises[(meeting * 5 + k * 7) % noises.length];
+    const pick = (meeting * 5 + k * 7) % noises.length, noise = noises[pick];
     added.forEach((track, p) => inRoom(noise, p !== k % 3, random).forEach((v, i) => {
       track[Math.round((at - starts[p]) * RATE) + i] += v * talking[p] * 3.5 * (p === k % 3 ? 1 : 0.18);
     }));
-    hits.push([k % 3, at, at + 1.1]);
+    hits.push([k % 3, at, at + 1.1, kinds[pick / 6 | 0]]);
   }
   return { added, hits };
 }
@@ -93,15 +95,15 @@ function covered(tracks, base) {
 }
 
 const power = (sound, a, b) => levels(sound.subarray(a * RATE, b * RATE)).reduce((sum, row) => sum + mean(row.map(level => 10 ** (level / 10))), 0);
-const PARTS = 4, part = process.argv[2]; // four processes share the meetings. Each one prints its numbers for the first one to add up
+const PARTS = 4, part = process.argv.slice(2).find(word => word !== "other"); // four processes share the meetings. Each one prints its numbers for the first one to add up
 const noises = await loadNoises();
-let errors = [], kept = [], above = { before: [], after: [], final: [] }, hidden = { 2: [], 3: [] }, matched = 0, refused = 0, pairs = 0;
+let errors = [], kept = [], byKind = [], above = { before: [], after: [], final: [] }, hidden = { 2: [], 3: [] }, matched = 0, refused = 0, pairs = 0;
 if (part === undefined) {
   const results = await Promise.all(Array.from({ length: PARTS }, (_, k) => new Promise((done, failed) =>
-    execFile(process.execPath, [fileURLToPath(import.meta.url), k], { maxBuffer: 1e9 }, (error, text) => error ? failed(error) : done(JSON.parse(text))))));
+    execFile(process.execPath, [fileURLToPath(import.meta.url), k, ...(other ? ["other"] : [])], { maxBuffer: 1e9 }, (error, text) => error ? failed(error) : done(JSON.parse(text))))));
   const all = key => results.flatMap(key), sum = key => results.reduce((total, r) => total + r[key], 0);
   [matched, refused, pairs] = ["matched", "refused", "pairs"].map(sum);
-  [errors, kept] = [all(r => r.errors), all(r => r.kept)];
+  [errors, kept, byKind] = [all(r => r.errors), all(r => r.kept), all(r => r.byKind)];
   above = { before: all(r => r.above.before), after: all(r => r.above.after), final: all(r => r.above.final) };
   hidden = { 2: all(r => r.hidden[2]), 3: all(r => r.hidden[3]) };
   for (const meeting of all(r => r.missed)) console.log(`${meeting}: not matched`);
@@ -121,14 +123,16 @@ for (const [i, meeting] of meetings.entries()) {
   const place = sounds => sounds.map((sound, p) => tracks[p].map((_, t) => sound[t + start + matches[p].offset] ?? 0)); // whole samples, as no clock drifts in 40 s
   const talk = place(clips.map(clip => clip.samples)), noise = place(added), talkLeft = splice(talk, picks, tones), noiseLeft = splice(noise, picks, tones);
   const final = splice(tracks, picks, tones, take), quiet = splice(talk, picks, tones, take), change = final.map((v, t) => v - quiet[t]); // what the noise changed
-  for (const [p, a, b] of hits.map(([p, a, b]) => [p, a - zero, b - zero])) {
+  for (const [p, a, b, kind] of hits.map(([p, a, b, kind]) => [p, a - zero, b - zero, kind])) {
     kept.push(mean(Array.from(picks.subarray(a * RATE / HOP, b * RATE / HOP), pick => pick === p)));
     above.before.push(10 * Math.log10(power(talk[p], a, b) / power(noise[p], a, b)));
     above.after.push(10 * Math.log10(power(talkLeft, a, b) / power(noiseLeft, a, b)));
     above.final.push(10 * Math.log10(power(quiet, a, b) / power(change, a, b)));
+    byKind.push([kind, kept.at(-1), above.before.at(-1), above.final.at(-1)]);
   }
   hidden[3].push(covered(talk, base));
   hidden[2].push(covered(talk.slice(0, 2), 0));
+  if (other) continue; // the files are for test_words.py, which counts the words with the first six kinds
   const even = evened(take, picks.length), average = even[0].map((_, t) => (even[0][t] + even[1][t] + even[2][t]) / 3);
   const calm = compare({ ...lined, tracks: talk }), calmPicks = choose(calm); // does it harm recordings that nothing disturbed?
   const versions = { coughcut: final, average, paper: leaveOutLoud(even), clean: splice(talk, calmPicks, tone(calm, calmPicks), calm) };
@@ -137,7 +141,7 @@ for (const [i, meeting] of meetings.entries()) {
   writeFileSync(join(folder, `${meeting}.json`), JSON.stringify({ zero: 120 + zero, from: FROM - zero, to: TO - zero, hits: hits.map(([p, a, b]) => [p, a - zero, b - zero]) }));
 }
 if (part !== undefined) {
-  writeFileSync(1, JSON.stringify({ errors, kept, above, hidden, matched, refused, pairs, missed })); // console.log could be cut off by the exit
+  writeFileSync(1, JSON.stringify({ byKind, errors, kept, above, hidden, matched, refused, pairs, missed })); // console.log could be cut off by the exit
   process.exit();
 }
 const percent = list => `${(100 * mean(list)).toFixed(1)}%`;
@@ -150,3 +154,8 @@ console.log(`Talking over noise, before blending:        ${mean(above.after).toF
 console.log(`Talking over noise, in the saved sound:     ${mean(above.final).toFixed(1)} dB`);
 console.log(`Time spent on a covered device, of three:   ${percent(hidden[3])}`);
 console.log(`Time spent on a covered device, of two:     ${percent(hidden[2])}`);
+console.log("\nKind of noise      how many   time beside it   talking over it: there   in the saved sound");
+for (const kind of kinds) {
+  const list = byKind.filter(row => row[0] === kind), [, beside, before, after] = [0, 1, 2, 3].map(i => mean(list.map(row => row[i])));
+  console.log(`${kind.padEnd(19)}${String(list.length).padStart(8)}${`${(100 * beside).toFixed(1)}%`.padStart(17)}${`${before.toFixed(1)} dB`.padStart(25)}${`${after.toFixed(1)} dB`.padStart(21)}`);
+}

@@ -36,7 +36,8 @@ const normalLevel = (levels, limit) =>
 export function compare(lined) {
   const { tracks, base } = lined, levels = tracks.map(track => loudness(track)), phones = [...tracks.keys()];
   const frames = [...levels[0][0].keys()], total = levels.map(rows => frames.map(f => mean(rows.map(row => row[f]))));
-  const middle = median(total[base]), faint = middle - 15; // quieter sounds than this do not matter
+  // The usual loudness, without the silence that phones put in pauses. Sounds quieter than `faint` do not matter.
+  const middle = median(total[base].filter(level => level > SILENT + 1)), faint = Math.max(middle - 15, SILENT + 1);
   const stopped = total.map(row => row.map((level, f) => level < SILENT + 1 && total.some(other => other[f] > faint)));
   const gains = levels.map((rows, i) => {
     const usable = frames.filter(f => total[base][f] >= middle && !stopped[i][f] && !stopped[base][f]);

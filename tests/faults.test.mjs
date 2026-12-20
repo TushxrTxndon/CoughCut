@@ -31,6 +31,19 @@ test("stays on a phone that mutes itself in the pauses", () => {
   assert.ok(changes <= 2, `${changes} changes, where none is needed`);
 });
 
+test("recordings that are 30 decibels quieter give the same choice", () => {
+  const clips = room(song, (sound, p) => disturb(sound, "cough", 2 + 2 * p, 0.8, 0.9)), picks = choose(analyse(clips));
+  const quiet = choose(analyse(clips.map(({ name, samples }) => ({ name, samples: samples.map(v => v * 0.03) }))));
+  const same = quiet.filter((pick, f) => pick === picks[f]).length / picks.length;
+  assert.ok(same > 0.97, `only ${same} the same`);
+});
+
+test("phones that are silent most of the time, as noise suppression makes them, still give a sound", () => {
+  const tracks = [0.5, 1, 0.8].map(volume => song.map((v, i) => i % (2 * RATE) < 0.7 * RATE ? v * volume : 0));
+  const take = compare({ tracks, base: 0 }), picks = choose(take), result = splice(tracks, picks, tone(take, picks), take);
+  assert.ok(result.every(Number.isFinite) && result.some(v => Math.abs(v) > 0.01));
+});
+
 test("the order of the files never changes the choice: all six orders", () => {
   const clips = room(song.slice(0, 6 * RATE), (sound, p) => disturb(sound, "cough", 1.8 + 1.2 * p, 0.6, 0.9));
   const names = order => [...choose(analyse(order.map(i => clips[i])))].map(pick => order[pick]);

@@ -29,17 +29,44 @@ lined up. Versions of CoughCut were compared on these same meetings, so on new o
 | Meetings lined up, with the noise in them | 43 of 43, usually within 1.6 ms, at most 6 ms |
 | Pairs from different meetings refused | 129 of 129 |
 | Talking compared with the noise, on the device beside it | 8.1 dB below it |
-| Talking compared with the noise, before blending | 10.6 dB above it |
+| Talking compared with the noise, before blending | 10.7 dB above it |
 | Talking compared with the noise, in the saved sound | 10.1 dB above it |
 | Time spent on the device beside a noise | 4.1% |
-| Time spent on a covered device (20 dB quieter for 1.5 seconds), of three | 17.0% |
-| Time spent on a covered device, of two | 25.2% (33.1% before its limits were changed) |
+| Time spent on a covered device (20 dB quieter for 1.5 seconds), of three | 17.2% |
+| Time spent on a covered device, of two | 24.5% (33.1% before its limits were changed) |
 
 Before CoughCut had a rule for covered devices, it spent 84% (of three) and 98% (of two) of that time on them, measured on 11 of the meetings.
 
 Before blending, talking and noise go through the same choices separately, so what is left of each can be measured. Blending works on the
 mixture. So for the saved sound, the same recordings are made twice with the same choices, with and without the noises, and everything that
 differs counts as noise. Blending costs half a decibel there, and brings back words (below).
+
+### Other noises
+
+`node tests/test_meetings.mjs other` adds six kinds of noise that were never used while CoughCut was made, to the same meetings. 43 of 43 are lined up,
+and 2.1% of the time is spent on the device beside a noise. This is how loud the talking is compared with each kind (each was added 107 or 108 times):
+
+| Noise | Time on the device beside it | Talking, on that device | Talking, in the saved sound |
+|---|---:|---:|---:|
+| Coughing | 3.3% | -12.3 dB | 6.3 dB |
+| Sneezing | 7.7% | -10.5 dB | 8.4 dB |
+| Knocking on a door | 1.8% | -8.8 dB | 7.2 dB |
+| Clapping | 0.0% | -9.3 dB | 10.0 dB |
+| Alarm clock | 8.7% | -0.5 dB | 16.9 dB |
+| Typing | 3.0% | -7.4 dB | 11.5 dB |
+| **New:** crying baby | 0.1% | -7.1 dB | 11.9 dB |
+| **New:** barking dog | 4.6% | -10.5 dB | 9.1 dB |
+| **New:** laughing | 0.1% | -13.0 dB | 4.4 dB |
+| **New:** breaking glass | 6.6% | -6.0 dB | 13.2 dB |
+| **New:** car horn | 1.3% | -9.7 dB | 7.6 dB |
+| **New:** siren | 0.1% | -11.3 dB | 6.5 dB |
+| All six new ones | 2.1% | -9.6 dB | 8.8 dB |
+
+The example with the baby and the dog showed a bug. On recordings that were silent in more than half of the time, which noise suppression in phones can cause, CoughCut
+took that silence for the usual loudness and stopped with an error. And recordings 30 dB quieter could end on other phones than the same ones at a normal volume.
+Now silence does not count, and [two tests](../tests/faults.test.mjs) check both.
+
+### Covered devices
 
 With two devices, a covered one has to be 12 dB quieter than the other and 6 dB below its own normal level. These limits were partly chosen on
 these meetings. They help most when a device is covered well: one that is only 12 dB quieter for half a second is still missed as often as before
@@ -59,36 +86,36 @@ Blending was added after that. This is the current version, on the same meetings
 
 | Sound | Words heard during a noise | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| The device beside the noise | 28.6% | 63.5% | 1.56 | 1.37 |
-| Average of all three | 32.0% | 65.9% | 1.24 | 1.18 |
-| Leaving out the loud ones | 35.4% | 62.9% | 1.65 | 1.38 |
-| **CoughCut** | **39.2%** | **61.7%** | **2.22** | **1.80** |
-| That device, without the noise | 52.5% | 50.9% | 2.68 | 2.08 |
+| The device beside the noise | 28.0% | 63.8% | 1.56 | 1.37 |
+| Average of all three | 33.4% | 65.1% | 1.24 | 1.18 |
+| Leaving out the loud ones | 35.6% | 62.6% | 1.66 | 1.38 |
+| **CoughCut** | **39.3%** | **61.1%** | **2.22** | **1.79** |
+| That device, without the noise | 52.3% | 50.9% | 2.68 | 2.08 |
 
-Per meeting, CoughCut hears 4.1 points more words during a noise than "leaving out the loud ones" (95% range 1.5 to 6.8, better in 29
-meetings and worse in 13), 7.7 more than the average of all three (5.3 to 10.0) and 11.4 more than the device beside the noise (8.7 to 14.1).
+Per meeting, CoughCut hears 3.8 points more words during a noise than "leaving out the loud ones" (95% range 1.8 to 5.8, better in 29
+meetings and worse in 12), 6.1 more than the average of all three (4.0 to 8.1) and 11.8 more than the device beside the noise (9.3 to 14.3).
 
 "Words wrong" adds up three kinds of mistakes. For every 100 words that were spoken:
 
 | Sound | Replaced by another word | Missing | Added, but never said |
 |---|---:|---:|---:|
-| The device beside the noise | 26.4 | 34.5 | 4.2 |
-| Average of all three | 29.6 | 31.8 | 4.6 |
-| Leaving out the loud ones | 25.7 | 33.1 | **4.1** |
-| **CoughCut** | **24.1** | **31.7** | 5.9 |
+| The device beside the noise | 26.0 | 34.8 | **4.3** |
+| Average of all three | 27.8 | 32.4 | 4.9 |
+| Leaving out the loud ones | 25.9 | 32.3 | **4.3** |
+| **CoughCut** | **24.8** | **31.1** | 5.2 |
 
 ### Does it harm recordings that nothing disturbed?
 
-Hardly. The same 43 meetings went through CoughCut once more, without the added noises. The words are counted in the same moments as above:
+No words are lost. The same 43 meetings went through CoughCut once more, without the added noises. The words are counted in the same moments as above:
 
 | Sound | Words heard | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| One device (average of three) | 52.5% | **50.9%** | 2.68 | 2.08 |
-| CoughCut | 52.3% | 53.1% | **2.91** | **2.13** |
+| One device (average of three) | 52.3% | **50.9%** | 2.68 | 2.08 |
+| CoughCut | **52.4%** | 53.0% | **2.91** | **2.13** |
 
-It hears as many words as the devices themselves: 0.5 points fewer per meeting (95% range 2.4 fewer to 1.4 more), better in 20 meetings and worse
-in 19. Over the whole recording it makes 53 mistakes per 100 words, and the devices 52 on average (51 the best one, which is only known
-afterwards). It misses fewer words (28 instead of 31) and adds or replaces more (25 instead of 21).
+It hears as many words as the devices themselves: 0.1 points fewer per meeting (95% range 2.5 fewer to 2.2 more), better in 21 meetings and worse
+in 21. Over the whole recording it makes 53 mistakes per 100 words, and the devices 52 on average (51 the best one, which is only known
+afterwards). It misses fewer words (29 instead of 31) and adds or replaces more (24 instead of 22).
 
 ### Older comparisons
 
@@ -110,26 +137,26 @@ other, cutlery and music. This is the evaluation half of the dataset. Settings w
 
 | Sound | Words heard | Words wrong | Background | Overall sound |
 |---|---:|---:|---:|---:|
-| One device (average of three) | 46.4% | **76.2%** | 1.55 | **1.40** |
-| Average of all three | 47.7% | 79.3% | 1.34 | 1.24 |
-| Leaving out the loud ones | 45.1% | 81.1% | **1.61** | 1.38 |
-| **CoughCut** | **51.1%** | 76.4% | 1.50 | 1.37 |
+| One device (average of three) | 47.3% | **75.4%** | 1.55 | **1.40** |
+| Average of all three | 48.3% | 78.8% | 1.34 | 1.24 |
+| Leaving out the loud ones | 45.7% | 80.3% | **1.61** | 1.38 |
+| **CoughCut** | **52.4%** | 75.9% | 1.49 | 1.36 |
 
 "Words wrong" adds up three kinds of mistakes. For every 100 words that were spoken:
 
 | Sound | Replaced by another word | Missing | Added, but never said |
 |---|---:|---:|---:|
-| One device (average of three) | 36.8 | 16.8 | **23.4** |
-| Average of all three | 37.4 | **15.0** | 26.9 |
-| Leaving out the loud ones | 38.0 | 17.0 | 26.2 |
-| **CoughCut** | **32.2** | 16.7 | 27.5 |
+| One device (average of three) | 34.5 | 18.2 | **24.0** |
+| Average of all three | 38.1 | **13.6** | 27.1 |
+| Leaving out the loud ones | 35.9 | 18.4 | 26.0 |
+| **CoughCut** | **31.8** | 15.7 | 28.4 |
 
-So more words come out right, and as many get lost. But the recogniser also writes down more words that the sentences of the dataset do not have.
+So more words come out right, and fewer get lost. But the recogniser also writes down more words that the sentences of the dataset do not have.
 Together that makes as many mistakes as the best device, which is only known afterwards.
 
 All 30 pieces were lined up, usually within 6.6 ms and at most 32 ms. Sound needs 3 ms per metre, so part of that is the size of the room.
-Per piece, CoughCut hears 4.2 points more words than one device (95% range 1.4 to 7.0), 3.5 more than the average of all three (1.0 to 6.1)
-and 6.0 more than "leaving out the loud ones" (2.8 to 9.3). The background is about the same. Before it blended phones it heard 45.6% of the words.
+Per piece, CoughCut hears 5.1 points more words than one device (95% range 2.7 to 7.6), 4.5 more than the average of all three (1.8 to 7.3)
+and 7.2 more than "leaving out the loud ones" (4.3 to 10.6). The background is about the same. Before it blended phones it heard 45.6% of the words.
 
 ## Short recordings
 
@@ -182,12 +209,12 @@ choose anything: seeds 1 to 11, every second one harder.
 | 2 | A noise beside each in turn, which no other phone hears | 132 | 132 | 132 | 17.6 dB | 13.2 dB | 9.6 dB |
 | 2 | ... which the other hears 15 dB quieter | 132 | 132 | 132 | 14.5 dB | 8.0 dB | 7.0 dB |
 | 2 | ... which the other hears 6 dB quieter | 132 | 132 | 130 | 1.2 dB | 0.5 dB | -0.6 dB |
-| 2 | No noise, but each is covered in turn | 132 | 132 | **85** | 2.3 dB | -8.4 dB | -16.4 dB |
+| 2 | No noise, but each is covered in turn | 132 | 132 | **87** | 2.4 dB | -8.4 dB | -16.4 dB |
 | 3 | A noise beside each in turn, which no other phone hears | 132 | 132 | 132 | 14.7 dB | 10.7 dB | 9.0 dB |
 | 3 | ... which the others hear 15 dB quieter | 132 | 132 | 132 | 12.3 dB | 6.9 dB | 6.1 dB |
 | 3 | ... which the others hear 6 dB quieter | 132 | 132 | 100 | 0.7 dB | -0.7 dB | -1.0 dB |
 | 3 | No noise, but each is covered in turn | 132 | 132 | 131 | 12.0 dB | 3.0 dB | -0.2 dB |
-| | **All** | **1,056** | **1,056** | **974 (92%)** | 11.2 dB | -0.5 dB | -16.4 dB |
+| | **All** | **1,056** | **1,056** | **976 (92%)** | 11.2 dB | -0.5 dB | -16.4 dB |
 
 263 of 264 unrelated or silent recordings were refused. Every scene is four seconds of random notes, made by the same program, so these are
 many cases of eight situations, not 1,056 kinds of recordings. The script prints the command that repeats each of the worst scenes, for example
@@ -220,13 +247,13 @@ battery can be several times slower. Phones were not measured.
 
 | What happens | What CoughCut does | Try it |
 |---|---|---|
-| A cough, sneeze or alarm beside one phone | Uses another phone there | The example, or the cough button |
+| A cough, a crying baby, a dog or an alarm beside one phone | Uses another phone there | The first three examples, or the button under the player |
 | Two phones disturbed at once, the third not | Uses the third | `node --test --test-name-pattern="two phones disturbed"` |
 | A phone stops recording | Never uses the missing part | `node --test --test-name-pattern="stops recording"` |
 | A covered phone, three phones | Avoids it 83% of the time | `node tests/test_meetings.mjs` |
-| A covered phone, two phones | Avoids it 75% of the time | `node tests/test_meetings.mjs` |
+| A covered phone, two phones | Avoids it 76% of the time | `node tests/test_meetings.mjs` |
 | Recordings of something else | Refuses them | `node --test --test-name-pattern=refuses` |
-| **Every phone disturbed at the same moment** | The noise stays, marked in red | Press the cough button three times without moving |
+| **Every phone disturbed at the same moment** | The noise stays, marked in red | Choose the clean take and press "beside the phone you hear" three times |
 | **A noise that all phones hear equally** | It stays: it sounds like part of the event | `node tests/test_benchmark.mjs`, "6 dB quieter" |
 | **The same sound repeated without change** | Refuses to guess which repeat is the right one | `node --test --test-name-pattern=loop` |
 
@@ -281,26 +308,28 @@ are not numbers for the saved file.
 
 | Bug | Caught by |
 |---|---|
-| Accepts recordings of something else | refuses a recording of something else |
+| Accepts recordings of something else | refuses a loop that fits in many places |
 | Accepts a match whose pieces disagree | refuses claps with a similar rhythm, because the pieces of the match disagree |
 | Looks at long pieces only, where one noise can decide | in four seconds, a loud noise that reaches every phone does not shift the match |
 | Skips the fine matching | finds start times to 2 ms, at the start, middle and end |
 | Ignores that clocks drift | in a long recording, follows clocks that run at different speeds |
 | Trusts the quietest phone, even one that is covered | a covered phone, while the others do not agree exactly |
+| Lets two coughs confirm each other | a loud cough beside two phones at once: they do not confirm each other, so it uses the third |
+| Takes a muted pause for a phone that stopped | stays on a phone that mutes itself in the pauses |
+| Counts the silence in pauses as the usual loudness | phones that are silent most of the time, as noise suppression makes them, still give a sound |
+| Hears nothing in quiet recordings | identical recordings come back unchanged |
+| Does not notice a phone that stopped | the clean take is never silent while a phone has sound |
 | Takes a good phone for covered when both others are noisy | a good phone is not taken for a covered one when two others rustle in a pause |
 | Takes a quiet moment for a covered phone when there are two | two phones are enough |
 | Forgets that a room keeps an echo alive | the faint echo of a noise is turned down, but talking over it stays |
-| Blends in a phone that has a noise | a pitch that is faint on one phone comes back from the others, but not from a noisy one |
-| Never blends the phones | the same |
-| Lets two coughs confirm each other | a loud cough beside two phones at once: they do not confirm each other, so it uses the third |
-| Takes a muted pause for a phone that stopped | stays on a phone that mutes itself in the pauses |
-| Does not notice a phone that stopped | changes from one phone to another in the pauses |
-| Does not even out the tone | avoids a phone that stops recording |
+| Does not even out the tone | two phones are enough |
 | Changes phones for free | avoids a phone that is covered up |
-| Changes phones in the middle of a word | avoids a phone that is covered up |
+| Changes phones in the middle of a word | no other route is cheaper: checked against all 6561 routes, 50 times |
 | Chooses each moment on its own, not the whole route | avoids a phone that is covered up |
 | Leaves the echo of a noise in | the faint echo of a noise is turned down, but talking over it stays |
-| Turns the talking down together with the echo | the faint echo of a noise is turned down, but talking over it stays |
+| Turns the talking down together with the echo | identical recordings come back unchanged |
+| Blends in a phone that has a noise | a pitch that is faint on one phone comes back from the others, but not from a noisy one |
+| Never blends the phones | a pitch that is faint on one phone comes back from the others, but not from a noisy one |
 | Joins pieces without overlapping them | identical recordings come back unchanged |
 
-21 of 21 are caught. Without a bug, nothing fails.
+23 of 23 are caught. Without a bug, nothing fails.

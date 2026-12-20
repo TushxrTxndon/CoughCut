@@ -16,6 +16,8 @@ const bugs = [ // [what is broken, file, right, wrong]
   ["Trusts the quietest phone, even one that is covered", "repair.js", " && own < next - APART", " && false"],
   ["Lets two coughs confirm each other", "repair.js", " && level < limit", ""],
   ["Takes a muted pause for a phone that stopped", "repair.js", " && total.some(other => other[f] > faint)", ""],
+  ["Counts the silence in pauses as the usual loudness", "repair.js", "total[base].filter(level => level > SILENT + 1)), faint = Math.max(middle - 15, SILENT + 1)", "total[base]), faint = middle - 15"],
+  ["Hears nothing in quiet recordings", "spectrum.js", "SILENT = -80", "SILENT = -50"],
   ["Does not notice a phone that stopped", "repair.js", "stop ? MISSING", "stop ? 0"],
   ["Takes a good phone for covered when both others are noisy", "repair.js", "second < next + APART", "true"],
   ["Takes a quiet moment for a covered phone when there are two", "repair.js", "own < Math.min(middle, next - APART) - APART", "true"],
