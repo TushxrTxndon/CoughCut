@@ -1,0 +1,112 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:01.558
+Listen to this phone.
+
+00:00:01.758 --> 00:00:04.558
+…robots will [cough] be able to provide the same…
+
+00:00:04.858 --> 00:00:06.672
+Did you catch the word under that cough?
+
+00:00:06.971 --> 00:00:09.771
+…robots will never be able to provide the same…
+
+00:00:10.072 --> 00:00:13.442
+It was never. One cough flipped the meaning of the whole
+sentence.
+
+00:00:13.942 --> 00:00:21.048
+But at a lecture, a wedding or a meeting, you are rarely
+the only one recording. The cough was loud on one phone,
+
+00:00:21.048 --> 00:00:27.777
+and faint on the others. CoughCut lines those recordings
+up, and at every moment, uses a phone that was not
+
+00:00:27.777 --> 00:00:28.406
+disturbed.
+
+00:00:29.006 --> 00:00:35.959
+So we tried it for real. Three phones. One person
+reading. A friend making noises beside one phone at a
+
+00:00:35.959 --> 00:00:38.052
+time. Nothing added afterwards.
+
+00:00:38.352 --> 00:00:44.346
+The phones started recording at different moments.
+CoughCut works out by itself how far apart they are.
+
+00:00:45.146 --> 00:00:52.314
+Then it finds five noises, each loud on only one phone,
+and builds one take that steps around every one of them.
+
+00:00:52.314 --> 00:00:54.682
+Listen to phone B, and then CoughCut.
+
+00:00:55.282 --> 00:00:57.682
+[noise beside phone B] …some of these details ___ …
+
+00:00:58.182 --> 00:01:00.582
+…some of these details are important…
+
+00:01:01.082 --> 00:01:03.023
+And phone C, and then CoughCut.
+
+00:01:03.323 --> 00:01:05.923
+[noise beside phone C] …do not bring any ___ …
+
+00:01:06.423 --> 00:01:09.023
+…do not bring any food or drink…
+
+00:01:09.823 --> 00:01:16.459
+How does it work? First, it turns every recording into a
+pattern of rising and falling pitches. The patterns
+
+00:01:16.459 --> 00:01:21.066
+match across phones, so it can line them up to a
+fraction of a millisecond.
+
+00:01:21.466 --> 00:01:28.057
+Second, it compares the phones. A noise is much louder
+on the phone right beside it. That is how it knows which
+
+00:01:28.057 --> 00:01:31.322
+phone was disturbed, without knowing what the noise is.
+
+00:01:31.722 --> 00:01:38.207
+Third, it finds the best route through all the phones:
+around every noise, switching only in the pauses, so you
+
+00:01:38.207 --> 00:01:39.317
+never hear the cut.
+
+00:01:39.817 --> 00:01:46.303
+It all runs in your browser. Nothing is uploaded. Pick
+an example, play it before and after, or add a cough
+
+00:01:46.303 --> 00:01:49.758
+yourself, and watch the clean take move to another
+phone.
+
+00:01:50.358 --> 00:01:57.345
+All of it, the lining up, the repair, even the Fourier
+transform, fits in three hundred lines of code, with no
+
+00:01:57.345 --> 00:02:04.078
+libraries. It is tested on forty three real meetings,
+thirty dinner parties, and over a thousand simulated
+
+00:02:04.078 --> 00:02:04.459
+rooms.
+
+00:02:05.059 --> 00:02:11.329
+If every phone heard the noise, CoughCut leaves it in.
+It does not guess. But when one phone heard it clearly,
+
+00:02:11.329 --> 00:02:12.526
+that is all it needs.
+
+00:02:13.626 --> 00:02:16.975
+CoughCut. Three phones, three noises, one clean take.

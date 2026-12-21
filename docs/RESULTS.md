@@ -333,3 +333,21 @@ are not numbers for the saved file.
 | Joins pieces without overlapping them | identical recordings come back unchanged |
 
 23 of 23 are caught. Without a bug, nothing fails.
+
+## Bugs written by rule
+
+The 23 bugs above were chosen by hand. [test_mutants.mjs](../tests/test_mutants.mjs) writes them by rule instead: in the four engine files
+it makes every change a typo could make, one at a time (`<` for `<=`, `+` for `-`, `max` for `min`, `&&` for `||`, a number one higher, and so
+on), and runs the quick tests on each. 442 changes, about 20 minutes on 16 cores.
+
+| Kind of change | Noticed by a test |
+|---|---:|
+| Arithmetic and logic | 208 of 261 (80%) |
+| A tuned number one higher, such as 100 Hz for 101 Hz or 15 dB for 16 dB | 67 of 152 (44%) |
+| `<` for `<=`, between two measured values | 3 of 29 |
+| All | 278 of 442 (63%) |
+
+Most changes that pass are harmless by design. A threshold found by measuring can move by one without a different answer, and two
+measured levels are practically never exactly equal. Others pointed at real gaps, and three tests now close them: the WAV header is
+checked field by field, a recording that starts later must come back as its own samples moved, and two identical recordings must come
+back to 0.00001. Every change that still passes is listed by `node tests/test_mutants.mjs --list`.

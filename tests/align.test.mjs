@@ -20,6 +20,19 @@ function checkPositions(sound, phones) {
 
 test("finds start times to 2 ms, at the start, middle and end", () => { checkPositions(song, [0, 1, 2]); });
 
+test("a copy that starts later lines up to 4 samples, and each recording is its own samples, moved", () => {
+  const samples = record(song, places[0]).subarray(0, 8 * RATE), late = samples.subarray(12345);
+  const { matches, start, tracks } = lineUp([{ name: "early", samples }, { name: "late", samples: late }]);
+  const own = [samples, late];
+  assert.ok(Math.abs(matches[1].offset - matches[0].offset + 12345) <= 4, `off by ${matches[1].offset - matches[0].offset + 12345} samples`);
+  assert.equal(tracks[0].length, tracks[1].length);
+  tracks.forEach((track, p) => {
+    const at = t => t + start + matches[p].offset; // no drift in 8 seconds
+    for (let t = 0; t < track.length; t += 97) assert.equal(track[t], own[p][at(t)] ?? 0, `phone ${p + 1}, sample ${t}`);
+    assert.ok(at(0) <= 0 && at(track.length) >= own[p].length, `phone ${p + 1} is cut short`);
+  });
+});
+
 test("in a long recording, follows clocks that run at different speeds", () => {
   const drift = Math.max(...checkPositions(tune(135), [1, 2]).map(match => Math.abs(match.drift))); // the clocks differ by 70 ppm
   assert.ok(Math.abs(drift - 70e-6) < 5e-6, `measured ${drift * 1e6} ppm`);

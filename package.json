@@ -2,5 +2,5 @@
   "name": "coughcut",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" }
+  "scripts": { "test": "node --test", "judge": "node tests/test_judge.mjs" }
 }

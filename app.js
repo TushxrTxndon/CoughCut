@@ -20,7 +20,7 @@ async function decode(file, min) {
 /** Files can still be on their way. An example has a sentence and the word to listen for, and all of them can start at a second. */
 async function open(files, { at, heard, sentence = "", word } = {}) {
   opened = { files, sentence, word };
-  $("status").textContent = "Lining up the recordings…";
+  $("status").textContent = "Lining up the recordings… this takes a few seconds.";
   $("desk").inert = true; // nothing of the last recordings can be pressed or saved any more
   [player, comparison].forEach(sound => sound.pause());
   worker?.terminate(); // so a late answer about other files never shows up
@@ -95,7 +95,7 @@ setInterval(() => $("lanes").style.setProperty("--at", `${100 * place() / (playe
 const load = async name => new File([await (await fetch(`demo/${name}.m4a`)).blob()], name);
 const openExample = example => open(example.files.map(load), example).catch(report);
 $("example").append(...examples.map(({ title }) => new Option(title)));
-$("example").onchange = () => openExample(examples[$("example").selectedIndex]);
+$("example").onchange = () => { $("files").value = ""; openExample(examples[$("example").selectedIndex]); };
 $("files").onchange = () => open([...$("files").files]).catch(report);
 const ruin = async at => worker.postMessage({ at, heard, noise: await decode(await load($("noise").value), 1) });
 $("ruin").onclick = () => ruin(player.currentTime).catch(report);

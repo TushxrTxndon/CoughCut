@@ -58,3 +58,16 @@ jobs:
       - run: pip install playwright
       - run: playwright install --with-deps ${{ matrix.browser }}
       - run: python tests/browser_test.py ${{ matrix.browser }}
+  judge: # npm run judge: the fast checks in one go, and the README must state every number they measured
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm run judge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: evidence/judge.json

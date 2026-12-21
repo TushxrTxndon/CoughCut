@@ -57,7 +57,7 @@ test("the order of the files never changes the choice: all six orders", () => {
 test("identical recordings come back unchanged", () => {
   const samples = record(song, places[0]), take = analyse([{ name: "a", samples }, { name: "b", samples }]);
   const picks = choose(take), result = splice(take.tracks, picks, tone(take, picks), take);
-  for (let i = 2048; i < samples.length - 2048; i++) assert.ok(Math.abs(result[i] - samples[i]) < 1e-3, `sample ${i}`);
+  for (let i = 2048; i < samples.length - 2048; i++) assert.ok(Math.abs(result[i] - samples[i]) < 1e-5, `sample ${i}`); // rounding gives about 1e-6
 });
 
 test("a pitch that is faint on one phone comes back from the others, but not from a noisy one", () => {

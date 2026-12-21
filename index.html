@@ -3,10 +3,10 @@
 <h1>CoughCut</h1> <h2>A cough, crying baby or alarm in your recording? Another phone nearby may have a clean copy.</h2>
 <p>Open what 2 to 5 phones recorded at the same talk, class, wedding or concert, and save one clean sound. It works for
   sneezes, barking, clapping, sirens and any other noise that was much louder on one phone. Nothing is uploaded.</p>
-<label>Example <select id="example" autocomplete="off"></select></label>
-<label>or 2 to 5 of your own <input id="files" type="file" accept="audio/*,video/*" multiple></label>
+<label>Hear an example <select id="example" autocomplete="off"></select></label> <a href="docs/demo.mp4">▶ Video</a>
+<label>Or open 2–5 recordings of one moment <input id="files" type="file" accept="audio/*,video/*" multiple></label>
 <p id="status" role="status">Loading the example…</p>
 <main id="desk" inert> <button id="hear">▶ Hear before and after</button> <audio id="comparison" autoplay></audio>
-  <div id="lanes"></div> <b>Red</b> is a ruined part. <p><audio id="player" controls style="width: 100%"></audio></p>
+  <div id="lanes"></div> <b>Red</b> marks a noise. <p><audio id="player" controls style="width: 100%"></audio></p>
   <label>Try a <select id="noise"><option>cough<option>sneeze<option>baby<option>dog<option>alarm</select></label>
-  <button id="ruin">beside the phone you hear</button> <button id="undo">Undo</button> <a id="save">Save WAV</a> </main>
+  <button id="ruin">Add to the phone you hear</button> <button id="undo">Undo</button> <a id="save">Save WAV</a> </main>

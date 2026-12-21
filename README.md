@@ -2,6 +2,8 @@
 
 **Three phones. Three different noises. One clearer recording.**
 
+*Code Olympics Winter 2026, Sprint lane: 300 of 300 lines, no libraries, runs in your browser.*
+
 A cough, a crying baby, a barking dog, an alarm: one noise beside your phone can ruin a recording. But often other people recorded the same
 moment, from another seat. CoughCut lines up 2 to 5 of those recordings and, at every moment, uses a phone that was not disturbed. It runs
 in your browser, and your recordings stay on your computer.
@@ -9,21 +11,42 @@ in your browser, and your recordings stay on your computer.
 **[▶ Open it](https://tushxrtxndon.github.io/CoughCut/) and press "Hear before and after".** There is nothing to upload or install: six
 examples are waiting. All of it is 300 lines without a library, also the Fourier transform.
 
+<a href="https://youtu.be/efTH1QmqLwM"><img src="docs/demo-poster.png" width="640" alt="Watch the 2-minute video: a real cough hides the word never, and CoughCut gets it back"></a>
+
+**[▶ Watch the 2-minute video](https://youtu.be/efTH1QmqLwM)** with sound, or [the copy on the page](https://tushxrtxndon.github.io/CoughCut/docs/demo.mp4) (subtitles in [docs/demo.vtt](docs/demo.vtt)). Its waveforms, start times and noise marks are what the page computed.
+
+**Judging it?** `npm run judge` runs the quick checks side by side and prints pass or fail, in about 4 minutes. It also checks that
+the numbers in this README are the ones it measured, and saves the run, with revision, machine and seed, to
+[evidence/judge.json](evidence/judge.json). Every other claim names its own check under [Every claim and its check](#every-claim-and-its-check).
+
+| The brief asks for | Where |
+|---|---|
+| Lane and limit | Sprint, 300 of 300 lines, counted by the organisers' script on every change: [where they went](#where-the-300-lines-went) |
+| How to run it | [Open the page](https://tushxrtxndon.github.io/CoughCut/), or [Run it yourself](#run-it-yourself) |
+| Decisions | [How it works](#how-it-works), and [what each step adds, and what did not work](docs/RESULTS.md) |
+| Use of AI | [Credits](#credits) |
+| A live link and a short video | Above |
+
 ![A cough, a crying baby and a barking dog each ruin the phone in use, and the clean take moves to another one](docs/cough.gif)
 
 ## Tried for real: three phones, one room, a friend making noises
 
-> Three phones around a room record one person reading a 37-second announcement. A friend makes noises beside one phone at a time.
-> **Nothing was added afterwards.** It is the second example on the page.
+> Three phones around a room record one person reading an announcement. A friend makes noises beside one phone at a time.
+> **Nothing was added afterwards.** It is the second example on the page: 24 seconds of it.
 
-The phones started recording up to 4.9 seconds apart, and CoughCut lined them up by itself. It found 10 loud noises, each beside one
-phone, and at every one of them the clean take uses a phone that was not disturbed. There, it is as quiet as the undisturbed phones.
+Nobody told CoughCut when each phone started. It found out: phone A started **2.39 seconds** after phone B, and phone C **0.17
+seconds** after it. Then it found 5 loud noises, each beside one phone, and at every one the clean take uses a phone that was not
+disturbed.
 
-| | What a speech recogniser writes ([Whisper](https://github.com/openai/whisper), base.en) |
+| | What a speech recogniser writes ([Whisper](https://github.com/openai/whisper), base.en; CoughCut itself does not transcribe) |
 |---|---|
-| Phone B, with a noise beside it | "some of these details **have been spotted**" |
-| Phone C, with a noise beside it | "do not bring any food or **take it to** the lab" |
-| CoughCut's clean take | "some of these details **are important**" and "any food or **drinks into** the lab", as was said |
+| Phone B, with a noise beside it | "some of these details **have been sorted**" and "do not bring any **photo rights** into the lab" |
+| Phone C, with a noise beside it | "do not bring any **code attached** into the lab" |
+| CoughCut's clean take | "some of these details **are important**" and "do not bring any **food or drink** into the lab" |
+
+What was said: "some of these details are important" and "do not bring any food or drinks into the lab".
+
+We also played the clean take to 10 friends. They found the speech clear and easy to recognise. This was informal and we did not write the answers down, so treat it as our word, not a study; the [blind listening test](https://tushxrtxndon.github.io/CoughCut/tests/test_listening.html) lets you check with your own ears.
 
 ## Who is it for, and which noises?
 
@@ -79,7 +102,7 @@ to choose settings. **[All results, what each step adds, and what did not work](
    one is playing, and shows the missing word at the end.
 2. Choose another example from the list, and press the button again.
 3. Ruin it yourself. Press the waveform of a phone, and the playhead (the black line) moves there. Choose a cough, a sneeze, a baby, a dog or an
-   alarm, and press **beside the phone you hear**. The noise lands on that phone, and the clean take steps around it. If you chose the clean take,
+   alarm, and press **Add to the phone you hear**. The noise lands on that phone, and the clean take steps around it. If you chose the clean take,
    the noise lands on the phone that it uses there. Press again, and the third phone takes over. **Undo** takes them out again.
 
 ### The six examples
@@ -203,6 +226,8 @@ The heavy work runs in a worker ([worker.js](worker.js)), so the page stays resp
 | Clocks of different speeds are followed | 70 millionths measured to within 5 | [align.test.mjs](tests/align.test.mjs) |
 | The page works, also after five kinds of noise, a wrong file and a bad one | 50 checks in Chrome, Firefox and WebKit | [browser_test.py](tests/browser_test.py) |
 | It fits in 300 lines | Counted by the organisers' script | [test.yml](.github/workflows/test.yml) |
+| It keeps working through long use | 10 rounds of other examples, comparisons cut off, noises added and taken out, saved files and your own files: memory stays between 12 and 20 MB, old sounds are freed, no errors. It found one bug, now fixed: opening the same files again after an example did nothing | [test_endurance.py](tests/test_endurance.py), [its last run](evidence/endurance.json) |
+| The numbers in this README are the measured ones | 11 of them are compared with a fresh run, which fails if one differs | `npm run judge`, [its last run](evidence/judge.json) |
 
 The tests in Node.js, the 10,000 random cases and simulated scenes with their quality limits, the bugs on purpose, the page checks and the line count also [run on GitHub](https://github.com/TushxrTxndon/CoughCut/actions) after every change.
 
@@ -230,8 +255,10 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 
 | Check | Command | Needs |
 |---|---|---|
+| **Everything quick, in one go** | `npm run judge`: the tests, the bugs on purpose, the random cases and the official line count side by side, one pass or fail, and a check that this README states every number they measured. It writes what was run, on which revision and machine, with which seed, to [evidence/judge.json](evidence/judge.json) | Node.js 22 or newer, Python 3, internet, about 4 minutes |
 | Tests | `npm test` | Node.js 22 or newer |
 | The page itself | `python tests/browser_test.py` | Chrome, `pip install playwright` |
+| Long use | `python tests/test_endurance.py` | the same, about 5 minutes |
 | Meetings | `node tests/test_meetings.mjs`, and the six other noises with `node tests/test_meetings.mjs other` | ffmpeg, internet, 3 GB of temporary space, about 4 minutes |
 | Words in those meetings | `python tests/test_words.py` | the line above, `pip install faster-whisper numpy scipy` |
 | Dinner parties | `node tests/test_dinners.mjs`, then `python tests/test_words.py dinners` | the same |
@@ -239,6 +266,7 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 | Random cases | `node tests/test_reliability.mjs`, and 1,056 scenes with `node tests/test_many.mjs` | Node.js, about 1 and 3 minutes |
 | Speed | `python tests/test_speed.py` | Chrome, `pip install playwright numpy psutil` |
 | Bugs on purpose | `node tests/test_bugs.mjs` | Node.js, about 1 minute |
+| Bugs written by rule, 442 of them | `node tests/test_mutants.mjs` | Node.js, about 20 minutes |
 | Concerts | `node tests/test_benchmark.mjs` | ffmpeg, internet |
 | Your own ears | [Blind listening test](https://tushxrtxndon.github.io/CoughCut/tests/test_listening.html) | Headphones, 5 minutes. [How it works](docs/LISTENING.md) |
 
@@ -257,8 +285,8 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 - Two more examples are from other NOTSOFAR-1 meetings (CC BY 4.0), recorded by sc_plaza_0, sc_rockfall_0 and sc_meetup_0: the baby, the dog and
   the alarm from MTG_32311, and "Too hard" from MTG_32005. They were cut and evened out in volume. The first got the sounds below, 30 dB
   quieter on the other devices. In the second, the alarm was added to all three.
-- "Real room" was recorded for this project on three phones. The files were only cut to the 37.5 seconds that all three recorded, and
-  saved in the same format as the other examples.
+- "Real room" was recorded for this project on three phones. Phone A is as it was; phones B and C lost their first 2.5 seconds,
+  where we were still setting up. All three end after "into the lab", and are saved in the same format as the other examples.
 - "Dinner party" is from [DiPCo](https://huggingface.co/datasets/huckiyang/DiPCo) by Amazon
   ([CDLA-Permissive 1.0](https://cdla.dev/permissive-1-0/)): session S08, devices U01, U02 and U03. It was only cut and evened out in volume.
 - The sounds to try are by Sempoo (cough, 123896), sagetyrtle (sneeze, 54505), the_yura (baby, 211527), InDaHouse20 (dog, 114587) and hookhead
@@ -274,3 +302,5 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
 - The code has the [MIT licence](LICENSE).
 - Written with AI help: Claude wrote the code and tests, and Astra suggested the idea, reviewed the plan and the result, and
   wrote [test_reliability.mjs](tests/test_reliability.mjs).
+- The video was made with AI tools too. Its voice is [Kokoro](https://github.com/hexgrad/kokoro) (the af_heart voice, run locally), and its
+  music was generated in code for it. Every waveform, noise mark, start time and route in it comes from the recordings and from what the page computed.
