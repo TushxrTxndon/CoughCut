@@ -1,26 +1,8 @@
 {
- "revision": "6150d954b9409815e327de53951060fdac19ca98",
+ "revision": "1bafedc36bc51afa17ecbe5d11ca3073d683d306",
  "changedFiles": [
-  "M .github/workflows/test.yml",
-  " M README.md",
-  " M app.js",
-  " M demo/examples.json",
-  " M demo/room-A.m4a",
-  " M demo/room-B.m4a",
-  " M demo/room-C.m4a",
-  " M docs/RESULTS.md",
-  " M index.html",
-  " M package.json",
-  " M tests/align.test.mjs",
-  " M tests/faults.test.mjs",
-  " M tests/sound.test.mjs",
-  "?? docs/demo-poster.png",
-  "?? docs/demo.mp4",
-  "?? docs/demo.vtt",
-  "?? evidence/",
-  "?? tests/test_endurance.py",
-  "?? tests/test_judge.mjs",
-  "?? tests/test_mutants.mjs"
+  "M evidence/endurance.json",
+  " M evidence/judge.json"
  ],
  "environment": {
   "node": "v24.11.1",
@@ -31,32 +13,32 @@
  "parameters": {
   "seed": 20261220
  },
- "finished": "2026-12-21T14:51:47.674Z",
- "seconds": 223.736,
+ "finished": "2026-12-21T15:11:56.477Z",
+ "seconds": 116.236,
  "steps": [
   {
    "name": "unit tests",
    "ok": true,
    "result": "34 of 34 pass",
-   "seconds": 42.935
+   "seconds": 21.218
   },
   {
    "name": "bugs put in on purpose",
    "ok": true,
    "result": "23 of 23 caught",
-   "seconds": 223.542
+   "seconds": 116.148
   },
   {
    "name": "random routes and transforms",
    "ok": true,
    "result": "10,000 of 10,000 routes, 1,200 of 1,200 transforms",
-   "seconds": 149.006
+   "seconds": 78.227
   },
   {
    "name": "300-line limit",
    "ok": true,
    "result": "300 of 300 lines",
-   "seconds": 2.401
+   "seconds": 1.013
   },
   {
    "name": "README states these numbers",
@@ -143,7 +125,7 @@
   },
   "lines": {
    "code": 0,
-   "seconds": 2.401,
+   "seconds": 1.013,
    "files": {
     "align.js": 61,
     "app.js": 78,

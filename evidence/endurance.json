@@ -1,5 +1,5 @@
 {
- "revision": "6150d954b9409815e327de53951060fdac19ca98",
+ "revision": "1bafedc36bc51afa17ecbe5d11ca3073d683d306",
  "environment": {
   "browser": "Chrome 159.0.8154.110",
   "os": "Windows-11-10.0.26300-SP0",
@@ -8,14 +8,14 @@
  "parameters": {
   "rounds": 10
  },
- "memoryFirstRounds": 17734300,
- "memoryLastRounds": 15456048,
+ "memoryFirstRounds": 17734984,
+ "memoryLastRounds": 15455996,
  "rounds": [
   {
    "round": 1,
    "example": "Real room: three phones, a friend making noises",
    "ownFiles": false,
-   "heap": 19948996,
+   "heap": 19948778,
    "urls": 4,
    "bytes": 8468696,
    "phones": 3
@@ -24,7 +24,7 @@
    "round": 2,
    "example": "Meeting: a crying baby, a barking dog and an alarm",
    "ownFiles": false,
-   "heap": 13233121,
+   "heap": 13235211,
    "urls": 4,
    "bytes": 5152112,
    "phones": 3
@@ -33,7 +33,7 @@
    "round": 3,
    "example": "Meeting: a sneeze over two words",
    "ownFiles": true,
-   "heap": 20020782,
+   "heap": 20020964,
    "urls": 4,
    "bytes": 8468696,
    "phones": 3
@@ -42,7 +42,7 @@
    "round": 4,
    "example": "Dinner party: real noise, nothing added",
    "ownFiles": false,
-   "heap": 12842739,
+   "heap": 12842913,
    "urls": 4,
    "bytes": 4941616,
    "phones": 3
@@ -51,7 +51,7 @@
    "round": 5,
    "example": "Too hard: an alarm that every phone hears",
    "ownFiles": false,
-   "heap": 12161095,
+   "heap": 12161797,
    "urls": 4,
    "bytes": 4586576,
    "phones": 3
@@ -60,7 +60,7 @@
    "round": 6,
    "example": "Meeting: a cough over one word",
    "ownFiles": true,
-   "heap": 20075987,
+   "heap": 20076323,
    "urls": 4,
    "bytes": 8468696,
    "phones": 3
@@ -69,7 +69,7 @@
    "round": 7,
    "example": "Real room: three phones, a friend making noises",
    "ownFiles": false,
-   "heap": 20093864,
+   "heap": 20090924,
    "urls": 4,
    "bytes": 8468696,
    "phones": 3
@@ -78,7 +78,7 @@
    "round": 8,
    "example": "Meeting: a crying baby, a barking dog and an alarm",
    "ownFiles": false,
-   "heap": 13340066,
+   "heap": 13339958,
    "urls": 4,
    "bytes": 5152112,
    "phones": 3
@@ -87,7 +87,7 @@
    "round": 9,
    "example": "Meeting: a sneeze over two words",
    "ownFiles": true,
-   "heap": 20104729,
+   "heap": 20104781,
    "urls": 4,
    "bytes": 8468696,
    "phones": 3
@@ -96,7 +96,7 @@
    "round": 10,
    "example": "Dinner party: real noise, nothing added",
    "ownFiles": false,
-   "heap": 12923350,
+   "heap": 12923250,
    "urls": 4,
    "bytes": 4941616,
    "phones": 3
