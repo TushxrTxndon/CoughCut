@@ -11,12 +11,26 @@ examples are waiting. All of it is 300 lines without a library, also the Fourier
 
 ![A cough, a crying baby and a barking dog each ruin the phone in use, and the clean take moves to another one](docs/cough.gif)
 
+## Tried for real: three phones, one room, a friend making noises
+
+> Three phones around a room record one person reading a 37-second announcement. A friend makes noises beside one phone at a time.
+> **Nothing was added afterwards.** It is the second example on the page.
+
+The phones started recording up to 4.9 seconds apart, and CoughCut lined them up by itself. It found 10 loud noises, each beside one
+phone, and at every one of them the clean take uses a phone that was not disturbed. There, it is as quiet as the undisturbed phones.
+
+| | What a speech recogniser writes ([Whisper](https://github.com/openai/whisper), base.en) |
+|---|---|
+| Phone B, with a noise beside it | "some of these details **have been spotted**" |
+| Phone C, with a noise beside it | "do not bring any food or **take it to** the lab" |
+| CoughCut's clean take | "some of these details **are important**" and "any food or **drinks into** the lab", as was said |
+
 ## Who is it for, and which noises?
 
 | You recorded | What ruins it | How CoughCut helps |
 |---|---|---|
 | A lecture or a talk | Somebody coughs, sneezes or laughs beside you | Several students record, and one clean sound is made from all of them |
-| An interview or a meeting | A knock, typing, an alarm, a hand over the microphone | Every phone on the table becomes a spare microphone |
+| An interview or a meeting | A knock, typing, keys, an alarm | Every phone on the table becomes a spare microphone |
 | A school play, a wedding, a concert | A crying baby, a barking dog, clapping | The families' videos can share one clean sound ([how](#put-the-clean-sound-on-your-video)) |
 
 It does not need to know the noise. It compares the phones, and whatever is much louder on one of them counts as a noise. Here is how loud the
@@ -75,9 +89,9 @@ Each one is lined up and repaired live in your browser, like your own files woul
 | Example | What to listen for | The recording | The noise |
 |---|---|---|---|
 | Meeting: a cough over one word | "never" | Real meeting, three devices | Added: a real cough beside phone A |
+| **Real room: three phones, a friend making noises** | "important" | **Recorded for this project**, three phones | **Real**: made beside one phone at a time, nothing added |
 | Meeting: a crying baby, a barking dog and an alarm | "cat or dog" | Real meeting | Added: a real one of each, beside a different phone |
 | Meeting: a sneeze over two words | "human nurse" | The same as the first | Added: a real sneeze beside phone B |
-| Meeting: a hand over the microphone | "not allowed" | Real meeting | Simulated: phone A is muffled for 1.5 seconds |
 | Dinner party | "firecrackers" | Real dinner, three devices | **Natural**: cutlery and other guests, nothing added |
 | Too hard | "not be cheating" | Real meeting | Added: an alarm, equally loud on every phone. It stays in, because no phone missed it |
 
@@ -240,10 +254,11 @@ Then open http://localhost:8000. It works in Chrome, Firefox and WebKit, the eng
   sc_panacast_0 and sc_rockfall_2). It was cut, evened out in volume, and given noises that reach the other devices 36 dB quieter.
   They come from [Freesound](https://freesound.org) and are in the public domain (CC0): coughs by Sempoo (123896) and sagetyrtle (63679),
   sneezes by sagetyrtle (54505) and domrodrig (119102), an alarm clock by hookhead (13613) and a knock by payattention (81001).
-- Three more examples are from other NOTSOFAR-1 meetings (CC BY 4.0), recorded by sc_plaza_0, sc_rockfall_0 and sc_meetup_0: the baby, the dog and
-  the alarm from MTG_32311, "a hand over the microphone" from MTG_32178, and "Too hard" from MTG_32005. They were cut and evened out in
-  volume. The first got the sounds below, 30 dB quieter on the other devices. In the second, phone A is muffled for 1.5 seconds. In the third, the
-  alarm was added to all three.
+- Two more examples are from other NOTSOFAR-1 meetings (CC BY 4.0), recorded by sc_plaza_0, sc_rockfall_0 and sc_meetup_0: the baby, the dog and
+  the alarm from MTG_32311, and "Too hard" from MTG_32005. They were cut and evened out in volume. The first got the sounds below, 30 dB
+  quieter on the other devices. In the second, the alarm was added to all three.
+- "Real room" was recorded for this project on three phones. The files were only cut to the 37.5 seconds that all three recorded, and
+  saved in the same format as the other examples.
 - "Dinner party" is from [DiPCo](https://huggingface.co/datasets/huckiyang/DiPCo) by Amazon
   ([CDLA-Permissive 1.0](https://cdla.dev/permissive-1-0/)): session S08, devices U01, U02 and U03. It was only cut and evened out in volume.
 - The sounds to try are by Sempoo (cough, 123896), sagetyrtle (sneeze, 54505), the_yura (baby, 211527), InDaHouse20 (dog, 114587) and hookhead
