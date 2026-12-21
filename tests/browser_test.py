@@ -4,6 +4,7 @@ import functools, http.server, pathlib, sys, tempfile, threading, wave
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.stdout.reconfigure(encoding="utf-8")  # the example titles have a star, which a Windows console cannot print otherwise
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -151,14 +152,14 @@ with sync_playwright() as tools, tempfile.TemporaryDirectory() as folder:
         check(name, True)
         check("nothing of the last recordings can be pressed or saved then", page.locator("#desk").get_attribute("inert") is not None)
     for title, phone, word in [("Meeting: a crying baby, a barking dog and an alarm", 1, "cat or dog"), ("Meeting: a sneeze over two words", 2, "human nurse"),
-                               ("Real room: three phones, a friend making noises", 2, "important"), ("Dinner party: real noise, nothing added", 2, "firecrackers"),
+                               ("★ Recorded by us in a real room: three phones, a friend making noises", 2, "important"), ("Dinner party: real noise, nothing added", 2, "firecrackers"),
                                ("Too hard: an alarm that every phone hears", 1, "___")]:
         page.select_option("#example", label=title)
         page.wait_for_selector("#desk:not([inert])", timeout=60000)
         page.locator("#hear").click()
         wait_for("!c.paused && c.currentTime > 0.3 && c.currentTime < 4")
         check(f"example: {title}", playing() == phone and word not in status.inner_text().replace("___", "" if word != "___" else "?"))
-    for title in ["Meeting: a cough over one word", "Real room: three phones, a friend making noises", "Meeting: a sneeze over two words"]:
+    for title in ["Meeting: a cough over one word", "★ Recorded by us in a real room: three phones, a friend making noises", "Meeting: a sneeze over two words"]:
         page.select_option("#example", label=title)  # faster than they can be worked out
     page.wait_for_selector("#desk:not([inert])", timeout=60000)
     page.wait_for_timeout(3000)

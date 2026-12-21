@@ -8,6 +8,7 @@ import functools, hashlib, http.server, json, pathlib, platform, subprocess, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.stdout.reconfigure(encoding="utf-8")  # the example titles have a star
 ROUNDS = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 COUNT_URLS = """(() => { const live = new Map(), make = URL.createObjectURL, free = URL.revokeObjectURL;
   URL.createObjectURL = o => { const u = make(o); live.set(u, o.size || 0); return u; };

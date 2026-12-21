@@ -11,6 +11,10 @@ in your browser, and your recordings stay on your computer.
 **[▶ Open it](https://tushxrtxndon.github.io/CoughCut/) and press "Hear before and after".** There is nothing to upload or install: six
 examples are waiting. All of it is 300 lines without a library, also the Fourier transform.
 
+**We tried it for real**: three phones in one room, one person reading, a friend making noises beside one phone at a time, nothing added
+afterwards. CoughCut found how far apart the phones started and all five noises, and stepped around every one
+([the result](#tried-for-real-three-phones-one-room-a-friend-making-noises); on the page it is the example marked ★).
+
 <a href="https://youtu.be/efTH1QmqLwM"><img src="docs/demo-poster.png" width="640" alt="Watch the 2-minute video: a real cough hides the word never, and CoughCut gets it back"></a>
 
 **[▶ Watch the 2-minute video](https://youtu.be/efTH1QmqLwM)** with sound, or [the copy on the page](https://tushxrtxndon.github.io/CoughCut/docs/demo.mp4) (subtitles in [docs/demo.vtt](docs/demo.vtt)). Its waveforms, start times and noise marks are what the page computed.
@@ -46,7 +50,7 @@ disturbed.
 
 What was said: "some of these details are important" and "do not bring any food or drinks into the lab".
 
-We also played the clean take to 10 friends. They found the speech clear and easy to recognise. This was informal and we did not write the answers down, so treat it as our word, not a study; the [blind listening test](https://tushxrtxndon.github.io/CoughCut/tests/test_listening.html) lets you check with your own ears.
+We also played these recordings to 10 friends in a blind test, without telling them which sound was which. They found the clean take's speech clear and easy to recognise. We did not write their answers down, so treat it as our word, not a study; the [blind listening test](https://tushxrtxndon.github.io/CoughCut/tests/test_listening.html) lets you check with your own ears.
 
 ## Who is it for, and which noises?
 
@@ -94,7 +98,9 @@ They are neither 36 recordings nor 36 listeners. The tables below cover many rec
 
 The noises reach the other phones through a simulated room with an echo. The published method is our rebuild of
 [Aziz, Adi and Peleg, 2024](https://arxiv.org/abs/2408.17434). The dinners come from a dataset half that was never used
-to choose settings. **[All results, what each step adds, and what did not work](docs/RESULTS.md)**
+to choose settings. An earlier, easier version of the meeting test added each noise after lining up, as an exact copy on every device, and gave
+42.1% of the words; the harder test above replaced it, and its 39% is the number we stand by.
+**[All results, what each step adds, and what did not work](docs/RESULTS.md)**
 
 ## Try it in 30 seconds
 
@@ -112,7 +118,7 @@ Each one is lined up and repaired live in your browser, like your own files woul
 | Example | What to listen for | The recording | The noise |
 |---|---|---|---|
 | Meeting: a cough over one word | "never" | Real meeting, three devices | Added: a real cough beside phone A |
-| **Real room: three phones, a friend making noises** | "important" | **Recorded for this project**, three phones | **Real**: made beside one phone at a time, nothing added |
+| **★ Recorded by us in a real room: three phones, a friend making noises** | "important" | **Recorded for this project**, three phones | **Real**: made beside one phone at a time, nothing added |
 | Meeting: a crying baby, a barking dog and an alarm | "cat or dog" | Real meeting | Added: a real one of each, beside a different phone |
 | Meeting: a sneeze over two words | "human nurse" | The same as the first | Added: a real sneeze beside phone B |
 | Dinner party | "firecrackers" | Real dinner, three devices | **Natural**: cutlery and other guests, nothing added |

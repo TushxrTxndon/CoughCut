@@ -1,7 +1,7 @@
 [
   { "title": "Meeting: a cough over one word", "files": ["phone-A", "phone-B", "phone-C"], "at": 0,
     "sentence": "Can you hear it? “Robots will ___ be able to provide the same level of care …”", "word": "never" },
-  { "title": "Real room: three phones, a friend making noises", "files": ["room-A", "room-B", "room-C"], "at": 9.5,
+  { "title": "★ Recorded by us in a real room: three phones, a friend making noises", "files": ["room-A", "room-B", "room-C"], "at": 9.5,
     "sentence": "Can you hear it? “Please listen carefully, because some of these details are ___.”", "word": "important" },
   { "title": "Meeting: a crying baby, a barking dog and an alarm", "files": ["vet-A", "vet-B", "vet-C"], "at": 3,
     "sentence": "Can you hear it? “When I look at vets for my ___, I don’t see their prices.”", "word": "cat or dog" },
